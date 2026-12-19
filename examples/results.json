@@ -1,0 +1,28 @@
+{
+  "injected": 100,
+  "false_flags_on_clean_file": 0,
+  "csvfix": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "false_flags": 0,
+    "per_category_recall": {
+      "type_clash": 1.0,
+      "date_format": 1.0,
+      "missing": 1.0,
+      "outlier": 1.0,
+      "duplicate": 1.0
+    }
+  },
+  "baseline": {
+    "recall": 0.42,
+    "precision": 1.0,
+    "per_category_recall": {
+      "type_clash": 0.0,
+      "date_format": 0.0,
+      "missing": 0.88,
+      "outlier": 0.0,
+      "duplicate": 1.0
+    }
+  },
+  "seconds_100k_rows": 1.56
+}

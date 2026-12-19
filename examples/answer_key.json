@@ -1,0 +1,502 @@
+[
+ {
+  "category": "missing",
+  "column": "salary",
+  "row": 475
+ },
+ {
+  "category": "missing",
+  "column": "score",
+  "row": 757
+ },
+ {
+  "category": "missing",
+  "column": "name",
+  "row": 36
+ },
+ {
+  "category": "missing",
+  "column": "score",
+  "row": 824
+ },
+ {
+  "category": "missing",
+  "column": "age",
+  "row": 251
+ },
+ {
+  "category": "missing",
+  "column": "age",
+  "row": 871
+ },
+ {
+  "category": "missing",
+  "column": "join_date",
+  "row": 275
+ },
+ {
+  "category": "missing",
+  "column": "age",
+  "row": 258
+ },
+ {
+  "category": "missing",
+  "column": "salary",
+  "row": 645
+ },
+ {
+  "category": "missing",
+  "column": "id",
+  "row": 87
+ },
+ {
+  "category": "missing",
+  "column": "join_date",
+  "row": 867
+ },
+ {
+  "category": "missing",
+  "column": "salary",
+  "row": 839
+ },
+ {
+  "category": "missing",
+  "column": "age",
+  "row": 819
+ },
+ {
+  "category": "missing",
+  "column": "join_date",
+  "row": 454
+ },
+ {
+  "category": "missing",
+  "column": "age",
+  "row": 125
+ },
+ {
+  "category": "missing",
+  "column": "salary",
+  "row": 126
+ },
+ {
+  "category": "missing",
+  "column": "id",
+  "row": 978
+ },
+ {
+  "category": "missing",
+  "column": "age",
+  "row": 385
+ },
+ {
+  "category": "missing",
+  "column": "name",
+  "row": 905
+ },
+ {
+  "category": "missing",
+  "column": "name",
+  "row": 504
+ },
+ {
+  "category": "missing",
+  "column": "join_date",
+  "row": 21
+ },
+ {
+  "category": "missing",
+  "column": "name",
+  "row": 64
+ },
+ {
+  "category": "missing",
+  "column": "salary",
+  "row": 500
+ },
+ {
+  "category": "missing",
+  "column": "score",
+  "row": 118
+ },
+ {
+  "category": "missing",
+  "column": "score",
+  "row": 751
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 530
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 461
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 64
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 643
+ },
+ {
+  "category": "type_clash",
+  "column": "age",
+  "row": 854
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 594
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 262
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 841
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 511
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 512
+ },
+ {
+  "category": "type_clash",
+  "column": "age",
+  "row": 755
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 149
+ },
+ {
+  "category": "type_clash",
+  "column": "age",
+  "row": 821
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 685
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 789
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 193
+ },
+ {
+  "category": "type_clash",
+  "column": "salary",
+  "row": 804
+ },
+ {
+  "category": "type_clash",
+  "column": "age",
+  "row": 83
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 857
+ },
+ {
+  "category": "type_clash",
+  "column": "score",
+  "row": 863
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 807
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 965
+ },
+ {
+  "category": "outlier",
+  "column": "age",
+  "row": 152
+ },
+ {
+  "category": "outlier",
+  "column": "salary",
+  "row": 484
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 896
+ },
+ {
+  "category": "outlier",
+  "column": "salary",
+  "row": 424
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 591
+ },
+ {
+  "category": "outlier",
+  "column": "salary",
+  "row": 26
+ },
+ {
+  "category": "outlier",
+  "column": "salary",
+  "row": 675
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 921
+ },
+ {
+  "category": "outlier",
+  "column": "salary",
+  "row": 828
+ },
+ {
+  "category": "outlier",
+  "column": "age",
+  "row": 887
+ },
+ {
+  "category": "outlier",
+  "column": "age",
+  "row": 662
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 247
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 770
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 213
+ },
+ {
+  "category": "outlier",
+  "column": "age",
+  "row": 833
+ },
+ {
+  "category": "outlier",
+  "column": "score",
+  "row": 64
+ },
+ {
+  "category": "outlier",
+  "column": "salary",
+  "row": 827
+ },
+ {
+  "category": "outlier",
+  "column": "age",
+  "row": 166
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 382
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 26
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 727
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 506
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 655
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 161
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 433
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 885
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 869
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 318
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 634
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 86
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 812
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 270
+ },
+ {
+  "category": "date_format",
+  "column": "join_date",
+  "row": 343
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1002
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1003
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1004
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1005
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1006
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1007
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1008
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1009
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1010
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1011
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1012
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1013
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1014
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1015
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1016
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1017
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1018
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1019
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1020
+ },
+ {
+  "category": "duplicate",
+  "column": "*",
+  "row": 1021
+ }
+]
