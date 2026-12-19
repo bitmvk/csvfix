@@ -1,76 +1,128 @@
 # CSVFix
 
-A command-line tool that finds silent data errors in CSV files and writes a cleaned copy.
-Rule-based (no ML): every flag can be explained by one simple rule. Team Cicada 3301.
+A command-line tool that **fixes what is certain, asks about what is not, and never guesses silently.**
+Rule-based (no ML), so every change has a one-line reason. Team Cicada 3301.
 
-## Install
-```
-pip install -e .          # installs the `csvfix` command (Python 3.9+, pandas, numpy)
-pip install -e ".[dev]"   # adds pytest
-```
-You can also run it without installing: `python -m csvfix ...`
+## The problem
+CSV files hide errors that raise no warning: dates with day and month swapped, IDs that lost their
+leading zeros, `1,200` that could be 1200 or 1.2. Students and analysts either miss them or clean by hand.
+- A scan of 11,117 papers with Excel gene lists found errors caused by Excel in **30.9%** of them
+  ([Abeysooriya et al., 2021](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1008984)).
+- In 2020 England's health agency lost **15,841 positive COVID-19 results** to an old Excel row limit
+  ([BBC](https://www.bbc.com/news/technology-54423988)).
 
-## Use
+## Install and run
+Python 3.10 or newer. The tool itself has no dependencies.
 ```
-csvfix profile data.csv                  # report issues (read-only)
-csvfix profile data.csv --near           # also flag near-duplicate rows
-csvfix profile data.csv --format json    # machine-readable output
-csvfix profile data.csv -o report.json   # also save full JSON report
-csvfix profile data.csv --strict         # exit code 1 if any issue (for CI)
-cat data.csv | csvfix profile -          # read stdin
-
-csvfix fix data.csv -o clean.csv         # write a cleaned copy (input is never modified)
-csvfix fix data.csv -o clean.csv --dayfirst --impute
+pip install -e .            # installs the `csvfix` command
+python -m csvfix --help     # or run it without installing
+pip install -e ".[dev]"     # pytest, pandas, numpy: only for tests and the benchmark
 ```
-Exit codes: 0 ok, 1 issues found (`--strict`), 2 error (bad file, output exists, ...).
-Try it on the included demo: `csvfix profile examples/corrupted.csv`.
 
-## What it detects
-| Category | Rule |
+## Three commands
+```
+csvfix check examples/demo.csv                                   # 1. report, change nothing
+csvfix sanitize examples/demo.csv -o clean.csv --only all        # 2. fix only what is certain
+csvfix correct clean.csv -o final.csv --only excel,dates,typos   # 3. ask about the rest
+```
+`sanitize` and `correct` do nothing until you choose rules with `--only` (names, or `all`); `--skip` leaves
+some out. `correct` asks one question per distinct change, not per cell:
+```
+[1/1] typos · city · 1 row
+  "Hyderbad" → "Hyderabad"
+  line 10
+  why: 1 letter differs from a value used 19 times
+  Apply? [y]es / [n]o / [a]ll in this column / [q]uit:
+```
+| Option | Meaning |
 |---|---|
-| `missing` | value is blank, NA, N/A, null, none, -, --, ?, nan |
-| `type_clash` | column type is decided by vote (>=80% of non-missing values parse as number or date); values that do not parse (incl. impossible dates like 2026-02-31) are flagged |
-| `outlier` | numeric value outside Q1 - 1.5*IQR .. Q3 + 1.5*IQR (needs >= 8 values) |
-| `date_format` | date written in a different shape than the column's dominant one |
-| `date_ambiguous` | DD/MM vs MM/DD cannot be told apart from the column's values |
-| `duplicate` / `near_duplicate` | exact repeated row / same after lowercase + trim |
+| `check --format json`, `-o report.json` | machine-readable report |
+| `check --strict` | exit code 1 if there are issues (for CI) |
+| `check --near` | also report rows that differ only in case or spacing |
+| `correct --sanitize` | run every sanitize rule first |
+| `correct --yes` | no questions: accept suggestions, skip changes that have none |
+| `--force` | overwrite an existing output (never the input) |
 
-Row numbers are CSV line numbers (header = line 1).
+Use `-` to read from stdin. Exit codes: 0 ok, 1 issues found with `--strict`, 2 error.
 
-## What `fix` does (and refuses to do)
-Does: standardise missing tokens to blank, blank out invalid values, convert dates to ISO `YYYY-MM-DD` when the meaning is certain, drop rows that were exact duplicates, optionally `--impute` (median for numbers, mode otherwise).
-Never: change outliers (they may be real), guess ambiguous dates without `--dayfirst`/`--monthfirst`, overwrite the input or an existing output (without `--force`).
+## Rules
+A value belongs to `sanitize` only if, **on its own, it has exactly one possible meaning**.
 
-## Project layout
-```
-csvfix/core.py   detection rules          csvfix/fix.py   cleaning
-csvfix/cli.py    command-line interface   tests/          30 pytest tests
-scripts/make_corrupt.py  inject known errors + answer key
-scripts/evaluate.py      recall / precision / speed vs naive pandas baseline
-examples/        demo files and results.json
-```
-Reproduce the evidence: `python scripts/evaluate.py --big` then `pytest -q`.
-
-## Test evidence (seed 0: 1000 rows + 20 duplicates, 100 injected errors)
-| Metric | CSVFix | Naive baseline (`isnull` + `duplicated`) |
+| Rule | `sanitize` (certain) | `correct` (asks) |
 |---|---|---|
-| Recall | 100% | 42% |
-| Precision | 100% | 100% |
-| Recall: missing / type clash / outlier / date format / duplicate | 100% each | 88% / 0 / 0 / 0 / 100% |
-| False flags on clean file | 0 | n/a |
-| 100,000-row file | ~1.5 s | n/a |
+| `spaces` | trim the ends | |
+| `missing` | `N/A`, `-`, `null` → blank in number/date columns | the same in text columns (`NA` may be Namibia) |
+| `numbers` | `1,200,000` → `1200000`, `1.234,56` → `1234.56` | `1,200` (1200 or 1.2), `₹3400`, `45%`, `(500)` |
+| `dates` | `25/06/2026` → `2026-06-25` | `03/04/2026`, 2-digit years |
+| `excel` | | `46140` → `2026-04-28`, `412` → `0412` |
+| `typos` | | rare spelling → common one, if 1 letter or only case differs |
+| `invalid` | | text in number columns, impossible dates → blank |
+| `outliers` | | outside Q1 − 1.5·IQR … Q3 + 1.5·IQR → blank |
+| `duplicates` | | drop exact repeats |
+| `fill` | | cells already blank → median or most common value |
+
+`check` also reports Excel damage nobody can repair: long numbers rounded to `8.90123E+12`, and files that stop
+exactly at Excel's row limit. A column counts as numbers or dates when at least 80% of its values are.
+
+**Safety:** never writes over the input (links and `< file` included); writes to a temporary file first; keeps the
+delimiter, encoding, line endings and headers; never fills, blanks or averages IDs.
+
+## How it works
+```
+file → table.py (load) → rules.py (find proposals) → cli.py → table.py (save)
+                             ↑                        check: list them
+                         values.py                    sanitize: apply the certain ones
+                  (what can this text mean?)          correct: ask about the others
+```
+All three commands use the same proposals, so the report and the changes cannot disagree.
+```
+csvfix/values.py   the possible meanings of one number or date
+csvfix/rules.py    the ten rules; each returns proposals
+csvfix/table.py    loading and saving without losing anything
+csvfix/cli.py      commands, questions and the report
+tests/             128 pytest tests
+scripts/           make_corrupt.py (inject known errors), evaluate.py (score against the answer key)
+examples/          demo.csv, and the benchmark files with results.json
+```
+
+## Test evidence
+Reproduce with `python -m pytest` and `python scripts/evaluate.py --big`.
+
+**Synthetic data:** 1,000 clean rows with 140 injected errors of 9 kinds.
+
+| Metric | Target | CSVFix | Naive pandas (`isnull` + `duplicated`) |
+|---|---|---|---|
+| Recall | ≥ 85% | **97.1%** (96.4–98.6% over 10 seeds) | 30% |
+| Precision | ≥ 90% | **100%** (all 10 seeds) | 100% |
+| False flags on the clean file | ≤ 5 | 0 | |
+| Check 100,000 rows | < 5 s | 3.4 s | |
+
+Every kind scores 100% except **typos, at 60%** (50–80%): words under 5 letters are skipped on purpose.
+
+**Real data:** 11 files (1,078,000 cells) of an IMDb movie dataset that is already clean.
+- `sanitize` changed **0 cells**, which is correct.
+- 4,150 cells say `none`, a real severity rating here. `sanitize` leaves them alone; `correct` would ask.
+- 5 possible typos flagged, including the genuine `New Orleans. Louisiana`.
+- **Failure case:** 13,987 outlier flags, nearly all legitimate values in skewed columns such as vote counts.
 
 ## Limitations
-- The 100% figure is on **synthetic** errors generated by us on uniform clean data; real recall will be lower. Treat it as a regression test, not a real-world claim.
-- IQR assumes roughly symmetric data: on skewed data (tested: lognormal income, 1000 rows) it flagged 86 legitimate values as outliers.
-- Ambiguous dates are flagged, not resolved, unless other values in the column disambiguate or you pass `--dayfirst`/`--monthfirst`.
-- The 80% type vote fails on columns with >20% errors or genuine mixed codes (e.g. `A12`).
-- Near-duplicate matching misses typos and abbreviations. Missing-token list is fixed.
-- Whole file is held in memory (no chunking). Encoding: UTF-8 then Latin-1 fallback; delimiter sniffed from the first 8 KB.
-- Not built: HTML report, config file for thresholds.
+- We chose the injected errors, so synthetic scores are a regression test, not a promise about real files.
+- The IQR rule assumes roughly symmetric data. `correct --only all --yes` would blank real outliers.
+- Columns with more than 20% bad values are treated as text, so their errors are missed.
+- If Excel stripped the leading zeros from every value, nothing is left to reveal it.
+- Typos: English-style single-letter slips only, and the right spelling must appear at least 10 times.
+- `sanitize` rewrites the values that hint at a column's date or comma style, so running it first can
+  remove the suggestion in a later `correct`.
+- The whole file is held in memory. UTF-8 and Latin-1 only; UTF-16 is refused with a message.
+- Blank lines in multi-column files and unneeded quotes are not kept. Short rows are padded with blanks.
 
 ## Member contributions
 Sahithi: ___  Ainesh: ___  Vivek: ___  Kartik: ___
 
 ## Changes to the concept note
-Added a `fix` command and installable CLI; module is `csvfix` (not `profile.py`, which clashes with Python's stdlib); HTML report dropped.
+- **Report only → report, sanitize, correct.** Our first version had one `fix` command that mixed safe changes with
+  guesses. We split it by certainty, so nothing uncertain changes without approval.
+- **pandas → Python's `csv` module.** `pandas.read_csv` shifted columns when rows ended in a comma and hid real line
+  numbers. pandas is now only the baseline in the benchmark.
+- **Command line only.** The concept note said "CLI tool/web application"; we chose reliability over a second interface.
+- **Near duplicates** are reported with `--near` but never changed, as they need human review.

@@ -125,377 +125,577 @@
   "row": 751
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 530
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 461
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 64
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 643
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "age",
   "row": 854
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 594
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 262
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 841
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 511
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 512
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "age",
   "row": 755
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 149
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "age",
   "row": 821
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 685
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 789
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 193
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "salary",
   "row": 804
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "age",
   "row": 83
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 857
  },
  {
-  "category": "type_clash",
+  "category": "invalid",
   "column": "score",
   "row": 863
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 807
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 965
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "age",
   "row": 152
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "salary",
   "row": 484
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 896
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "salary",
   "row": 424
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 591
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "salary",
   "row": 26
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "salary",
   "row": 675
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 921
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "salary",
   "row": 828
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "age",
   "row": 887
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "age",
   "row": 662
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 247
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 770
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 213
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "age",
   "row": 833
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "score",
   "row": 64
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "salary",
   "row": 827
  },
  {
-  "category": "outlier",
+  "category": "outliers",
   "column": "age",
   "row": 166
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 382
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 26
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 727
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 506
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 655
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 161
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 433
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 885
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 869
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 318
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 634
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 86
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 812
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 270
  },
  {
-  "category": "date_format",
+  "category": "dates",
   "column": "join_date",
   "row": 343
  },
  {
-  "category": "duplicate",
+  "category": "spaces",
+  "column": "name",
+  "row": 765
+ },
+ {
+  "category": "spaces",
+  "column": "city",
+  "row": 699
+ },
+ {
+  "category": "spaces",
+  "column": "name",
+  "row": 130
+ },
+ {
+  "category": "spaces",
+  "column": "name",
+  "row": 378
+ },
+ {
+  "category": "spaces",
+  "column": "name",
+  "row": 422
+ },
+ {
+  "category": "spaces",
+  "column": "city",
+  "row": 666
+ },
+ {
+  "category": "spaces",
+  "column": "name",
+  "row": 457
+ },
+ {
+  "category": "spaces",
+  "column": "name",
+  "row": 588
+ },
+ {
+  "category": "spaces",
+  "column": "city",
+  "row": 841
+ },
+ {
+  "category": "spaces",
+  "column": "city",
+  "row": 728
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 367
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 283
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 450
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 573
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 369
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 148
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 111
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 45
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 205
+ },
+ {
+  "category": "numbers",
+  "column": "salary",
+  "row": 409
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 285
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 178
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 316
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 716
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 315
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 920
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 578
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 139
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 973
+ },
+ {
+  "category": "typos",
+  "column": "city",
+  "row": 883
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 691
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 360
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 502
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 562
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 79
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 90
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 490
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 563
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 214
+ },
+ {
+  "category": "excel",
+  "column": "join_date",
+  "row": 265
+ },
+ {
+  "category": "duplicates",
   "column": "*",
   "row": 1002
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1003
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1004
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1005
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1006
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1007
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1008
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1009
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1010
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1011
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1012
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1013
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1014
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1015
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1016
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1017
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1018
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1019
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1020
  },
  {
-  "category": "duplicate",
+  "category": "duplicates",
   "column": "*",
   "row": 1021
  }

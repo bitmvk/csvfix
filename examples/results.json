@@ -1,28 +1,36 @@
 {
-  "injected": 100,
+  "injected": 140,
   "false_flags_on_clean_file": 0,
   "csvfix": {
-    "recall": 1.0,
+    "recall": 0.971,
     "precision": 1.0,
     "false_flags": 0,
     "per_category_recall": {
-      "type_clash": 1.0,
-      "date_format": 1.0,
+      "typos": 0.6,
+      "numbers": 1.0,
+      "dates": 1.0,
+      "duplicates": 1.0,
+      "spaces": 1.0,
       "missing": 1.0,
-      "outlier": 1.0,
-      "duplicate": 1.0
+      "excel": 1.0,
+      "invalid": 1.0,
+      "outliers": 1.0
     }
   },
   "baseline": {
-    "recall": 0.42,
+    "recall": 0.3,
     "precision": 1.0,
     "per_category_recall": {
-      "type_clash": 0.0,
-      "date_format": 0.0,
+      "typos": 0.0,
+      "numbers": 0.0,
+      "dates": 0.0,
+      "duplicates": 1.0,
+      "spaces": 0.0,
       "missing": 0.88,
-      "outlier": 0.0,
-      "duplicate": 1.0
+      "excel": 0.0,
+      "invalid": 0.0,
+      "outliers": 0.0
     }
   },
-  "seconds_100k_rows": 1.56
+  "seconds_100k_rows": 3.39
 }

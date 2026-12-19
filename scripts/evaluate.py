@@ -8,10 +8,11 @@ from collections import defaultdict
 
 import pandas as pd
 
-from csvfix import profile_file
+from csvfix.rules import ALL_RULES, check, column_kind
+from csvfix.table import load_table
 from make_corrupt import corrupt, gen_clean
 
-CRITERIA = {"recall": 0.85, "precision": 0.90, "max_false_flags_clean": 5, "max_seconds_100k": 30}
+CRITERIA = {"recall": 0.85, "precision": 0.90, "max_false_flags_clean": 5, "max_seconds_100k": 5}
 
 
 def score(flags, key):
@@ -30,11 +31,13 @@ def baseline_flags(path):
     """What a quick pandas check finds: null cells and exact duplicate rows."""
     df = pd.read_csv(path)
     flags = [("missing", col, int(i) + 2) for col in df.columns for i in df.index[df[col].isnull()]]
-    return flags + [("duplicate", "*", int(i) + 2) for i in df.index[df.duplicated()]]
+    return flags + [("duplicates", "*", int(i) + 2) for i in df.index[df.duplicated()]]
 
 
 def csvfix_flags(path):
-    return [(i.category, i.column, i.row) for i in profile_file(path).issues if i.row is not None]
+    table = load_table(path)
+    kinds = [column_kind(values) for values in table.columns]
+    return [(i.rule, i.column, i.row) for i in check(table, ALL_RULES, kinds)]
 
 
 def main():
@@ -52,7 +55,7 @@ def main():
     with open(f"{a.out}/answer_key.json", "w") as f:
         json.dump(key, f, indent=1)
 
-    false_clean = len(profile_file(f"{a.out}/clean.csv").issues)
+    false_clean = len(csvfix_flags(f"{a.out}/clean.csv"))
     recall, precision, per, false_flags = score(csvfix_flags(f"{a.out}/corrupted.csv"), key)
     b_recall, b_precision, b_per, _ = score(baseline_flags(f"{a.out}/corrupted.csv"), key)
     result = {"injected": len(key), "false_flags_on_clean_file": false_clean,
@@ -62,11 +65,12 @@ def main():
                            "per_category_recall": b_per}}
 
     if a.big:
-        big, _ = corrupt(gen_clean(100_000, a.seed), a.seed + 1, 2500, 2000, 2000, 2000, 1500)
+        big, _ = corrupt(gen_clean(100_000, a.seed), a.seed + 1, 2500, 2000, 2000, 2000, 1500,
+                         1000, 1000, 1000, 1000)
         path = f"{a.out}/big.csv"
         big.to_csv(path, index=False)
         t = time.perf_counter()
-        profile_file(path)
+        csvfix_flags(path)
         result["seconds_100k_rows"] = round(time.perf_counter() - t, 2)
         os.remove(path)
 

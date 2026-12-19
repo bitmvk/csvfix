@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "csvfix"
-version = "1.0.0"
-description = "Find silent data errors in CSV files and write a cleaned copy."
+version = "2.0.0"
+description = "Checks CSV files, fixes what is certain and asks about what is not."
 readme = "README.md"
-requires-python = ">=3.9"
-dependencies = ["pandas>=1.5", "numpy>=1.23"]
+requires-python = ">=3.10"
+dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pandas>=1.5", "numpy>=1.23"]
 
 [project.scripts]
 csvfix = "csvfix.cli:run"

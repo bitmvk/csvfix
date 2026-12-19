@@ -31,7 +31,8 @@ def gen_clean(n=1000, seed=0):
     return df.astype(str)
 
 
-def corrupt(df, seed=1, n_missing=25, n_dup=20, n_clash=20, n_out=20, n_date=15):
+def corrupt(df, seed=1, n_missing=25, n_dup=20, n_clash=20, n_out=20, n_date=15,
+            n_space=10, n_number=10, n_typo=10, n_excel=10):
     """Return (corrupted copy, answer key). Each injected cell is touched at most once."""
     rng = np.random.default_rng(seed)
     df, n, used, key = df.copy(), len(df), set(), []
@@ -53,20 +54,34 @@ def corrupt(df, seed=1, n_missing=25, n_dup=20, n_clash=20, n_out=20, n_date=15)
         record("missing", row, col)
     for row, col in pick(NUM_COLS, n_clash):
         df.at[row, col] = str(rng.choice(CLASH_TEXT))
-        record("type_clash", row, col)
+        record("invalid", row, col)
     outlier_ranges = {"age": (150, 300), "salary": (5_000_000, 9_000_000), "score": (400, 900)}
     for row, col in pick(NUM_COLS, n_out):
         df.at[row, col] = str(int(rng.integers(*outlier_ranges[col])))
-        record("outlier", row, col)
+        record("outliers", row, col)
     for row, col in pick(["join_date"], n_date):
         date = pd.to_datetime(df.at[row, col])
         df.at[row, col] = date.strftime(str(rng.choice(DATE_FORMATS)))
-        record("date_format", row, col)
+        record("dates", row, col)
+    for row, col in pick(["name", "city"], n_space):
+        df.at[row, col] += " "
+        record("spaces", row, col)
+    for row, col in pick(["salary"], n_number):
+        df.at[row, col] = f"{int(df.at[row, col]):,}"
+        record("numbers", row, col)
+    for row, col in pick(["city"], n_typo):  # drop one letter, not the first
+        word = df.at[row, col]
+        cut = int(rng.integers(1, len(word)))
+        df.at[row, col] = word[:cut] + word[cut + 1:]
+        record("typos", row, col)
+    for row, col in pick(["join_date"], n_excel):  # Excel's day number
+        df.at[row, col] = str((pd.to_datetime(df.at[row, col]) - pd.Timestamp("1899-12-30")).days)
+        record("excel", row, col)
 
     touched = {row for row, _ in used}
     sources = rng.choice([i for i in range(n) if i not in touched], n_dup, replace=False)
     df = pd.concat([df, df.loc[sources]], ignore_index=True)
-    key += [{"category": "duplicate", "column": "*", "row": n + k + 2} for k in range(n_dup)]
+    key += [{"category": "duplicates", "column": "*", "row": n + k + 2} for k in range(n_dup)]
     return df, key
 
 
