@@ -1,0 +1,99 @@
+column,type,description
+imdb_id,id,IMDb title ID (tt followed by digits); the unique key of a row within a year's file.
+search_year,integer,Release year of the IMDb search (title_type=feature) that returned this title.
+listing_rank,integer,"Position of the title in IMDb's search results for that year, which IMDb sorts by US box-office gross (descending). Titles without a recorded gross follow in no meaningful order."
+listing_title,string,Title as shown in the search results.
+title,string,Title shown on the title page.
+original_title,string,Title in its original language.
+title_type,string,"IMDb title type id, e.g. movie."
+release_year,integer,Release year according to the title page; can differ from search_year.
+is_adult,boolean,True when IMDb flags the title as adult.
+production_status,string,"IMDb production stage id, e.g. released."
+plot,string,Plot outline from the title page.
+poster_url,url,URL of the title's main image on IMDb.
+certificate,string,Content certificate IMDb shows on the title page (the page does not state the country; see certificates_by_country for all countries).
+runtime_seconds,integer,Runtime in seconds.
+release_date,string,"Release date IMDb displays on the title page for release_date_country, in ISO format and possibly partial (YYYY or YYYY-MM). A regional release: it can fall in a different year than release_year."
+release_date_precision,string,"Precision of release_date: year, month or day."
+release_date_country,country,Country the displayed release_date belongs to.
+imdb_rating,decimal,IMDb weighted average user rating on a 1-10 scale; empty when the title has no rating.
+imdb_votes,integer,Number of user ratings behind imdb_rating (0 when unrated).
+metascore,integer,Metacritic Metascore (0-100) shown by IMDb.
+top_rated_rank,integer,"Position in IMDb's Top Rated ranking. The site displays only ranks up to 250, the data can hold lower ranks."
+rating_histogram,string,"JSON array of 10 integers: user votes for ratings 1 to 10, in that order."
+user_reviews_count,integer,Number of user reviews.
+critic_reviews_count,integer,Number of critic reviews.
+budget_amount,integer,"Production budget, in the currency given in budget_currency; empty when IMDb has no figure."
+budget_currency,string,ISO 4217 code of the currency of budget_amount (e.g. USD; historical codes such as DEM occur).
+gross_us_canada_amount,integer,"Lifetime gross in the US and Canada, in the currency given in gross_us_canada_currency; empty when IMDb has no figure."
+gross_us_canada_currency,string,ISO 4217 code of the currency of gross_us_canada_amount (e.g. USD; historical codes such as DEM occur).
+gross_worldwide_amount,integer,"Lifetime worldwide gross, in the currency given in gross_worldwide_currency; empty when IMDb has no figure."
+gross_worldwide_currency,string,ISO 4217 code of the currency of gross_worldwide_amount (e.g. USD; historical codes such as DEM occur).
+opening_weekend_us_canada_amount,integer,"Opening-weekend gross in the US and Canada, in the currency given in opening_weekend_us_canada_currency; empty when IMDb has no figure."
+opening_weekend_us_canada_currency,string,ISO 4217 code of the currency of opening_weekend_us_canada_amount (e.g. USD; historical codes such as DEM occur).
+opening_weekend_end_date,datetime,"End date (ISO, YYYY-MM-DD) of the opening weekend."
+award_wins,integer,Total award wins; 0 when IMDb lists none.
+award_nominations,integer,Award nominations that did not result in a win (IMDb's 'nominations' count); 0 when none.
+prestigious_award_name,string,Name of the award IMDb singles out for the title (e.g. Oscar); empty when it shows none.
+prestigious_award_wins,integer,Wins in that award.
+prestigious_award_nominations,integer,Nominations in that award.
+genres,string,JSON array of IMDb genres.
+interests,string,"JSON array of IMDb interests: themes, sub-genres and franchises."
+keywords,string,JSON array of the first plot keywords shown on the title page (see keywords_total).
+keywords_total,integer,Number of plot keywords IMDb holds for the title.
+countries_of_origin,string,JSON array of countries of origin.
+languages,string,"JSON array of languages listed by IMDb. IMDb's own value 'None' (no spoken language listed, as for many silent films) is kept as is."
+production_companies,string,JSON array of production companies listed on the title page.
+filming_locations,string,JSON array of the first filming locations shown on the title page (see filming_locations_total).
+filming_locations_total,integer,Number of filming locations IMDb holds for the title.
+similar_movie_ids,string,"JSON array of IMDb title IDs of the 'More like this' titles as served to an anonymous visitor, in IMDb's order; the recommendations shown in a browser after the page loads can differ."
+similar_movie_titles,string,JSON array of titles parallel to similar_movie_ids.
+similar_movies_status,string,"found, or empty when the title page has no 'More like this' titles."
+sex_nudity_severity,string,"Severity of 'Sex & Nudity' in IMDb's parental guide: none, mild, moderate or severe; empty when the guide has no entry."
+violence_gore_severity,string,"Severity of 'Violence & Gore' in IMDb's parental guide: none, mild, moderate or severe; empty when the guide has no entry."
+profanity_severity,string,"Severity of 'Profanity' in IMDb's parental guide: none, mild, moderate or severe; empty when the guide has no entry."
+alcohol_drugs_smoking_severity,string,"Severity of 'Alcohol, Drugs & Smoking' in IMDb's parental guide: none, mild, moderate or severe; empty when the guide has no entry."
+frightening_intense_scenes_severity,string,"Severity of 'Frightening & Intense Scenes' in IMDb's parental guide: none, mild, moderate or severe; empty when the guide has no entry."
+certificates_by_country,string,"JSON array of {country, rating, notes} certificates from the parental guide. IMDb exposes only the first ~50 ratings (see certificates_total)."
+certificates_total,integer,Number of countries with a certificate according to IMDb.
+directors,string,"JSON array of directors names from IMDb's full-credits page, in the order listed there."
+directors_ids,string,JSON array of IMDb person IDs (nm...) parallel to directors.
+writers,string,"JSON array of writers names from IMDb's full-credits page, in the order listed there."
+writers_ids,string,JSON array of IMDb person IDs (nm...) parallel to writers.
+cast,string,"JSON array of cast names from IMDb's full-credits page, in the order listed there."
+cast_ids,string,JSON array of IMDb person IDs (nm...) parallel to cast.
+producers,string,"JSON array of producers names from IMDb's full-credits page, in the order listed there."
+producers_ids,string,JSON array of IMDb person IDs (nm...) parallel to producers.
+composers,string,"JSON array of composers names from IMDb's full-credits page, in the order listed there."
+composers_ids,string,JSON array of IMDb person IDs (nm...) parallel to composers.
+cinematographers,string,"JSON array of cinematographers names from IMDb's full-credits page, in the order listed there."
+cinematographers_ids,string,JSON array of IMDb person IDs (nm...) parallel to cinematographers.
+editors,string,"JSON array of editors names from IMDb's full-credits page, in the order listed there."
+editors_ids,string,JSON array of IMDb person IDs (nm...) parallel to editors.
+casting_directors,string,"JSON array of casting directors names from IMDb's full-credits page, in the order listed there."
+casting_directors_ids,string,JSON array of IMDb person IDs (nm...) parallel to casting_directors.
+production_designers,string,"JSON array of production designers names from IMDb's full-credits page, in the order listed there."
+production_designers_ids,string,JSON array of IMDb person IDs (nm...) parallel to production_designers.
+costume_designers,string,"JSON array of costume designers names from IMDb's full-credits page, in the order listed there."
+costume_designers_ids,string,JSON array of IMDb person IDs (nm...) parallel to costume_designers.
+cast_characters,string,JSON array parallel to cast: for each person the list of characters played.
+cast_total,integer,Number of cast entries on the full-credits page.
+credits_incomplete,string,JSON array naming the credit groups whose list on the page is shorter than IMDb's reported total; empty when all are complete.
+release_dates,string,"JSON array of {country, date, note}: every release date on IMDb's release-info page (date in ISO format, possibly partial)."
+release_dates_total,integer,Number of release-date rows IMDb reports.
+akas,string,"JSON array of {country, title, note}: alternative titles from the release-info page. The original title has country null and note 'original title'."
+akas_total,integer,Number of alternative-title rows IMDb reports.
+release_info_complete,string,"complete when release_dates and akas hold at least the rows IMDb reports, preview when they hold fewer, empty when there are none."
+scraped_at,datetime,UTC time (ISO 8601) the title was last scraped.
+runtime_minutes,decimal,"Derived: runtime_seconds / 60, rounded to 0.1."
+first_release_date,datetime,Derived: earliest full date (YYYY-MM-DD) in release_dates; can be a festival or premiere.
+release_decade,integer,"Derived: decade of release_year, e.g. 1920."
+release_month,integer,"Derived: month (1-12) of the release within release_year: first_release_date when it falls in that year, else release_date when it does; empty when only a year is known or no date falls in release_year."
+release_weekday,string,Derived: English weekday of the same release date; empty unless that date is a full date.
+gross_minus_budget,integer,"Derived: gross_worldwide_amount minus budget_amount, only when both are in the same currency (no conversion). Not profit."
+gross_to_budget_ratio,decimal,Derived: (worldwide gross - budget) / budget under the same condition.
+gross_comparison_currency,string,Currency code used for gross_minus_budget and gross_to_budget_ratio.
+genre_count,integer,Derived: number of genres; 0 when the scraped title page lists none.
+country_count,integer,Derived: number of countries of origin.
+language_count,integer,"Derived: number of languages, not counting IMDb's 'None' placeholder."
+cast_count,integer,Derived: number of people in cast.

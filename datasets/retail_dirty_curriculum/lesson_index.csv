@@ -1,0 +1,9 @@
+lesson_id,title,channel,objective,files,success_criteria,is_synthetic,generation_seed,schema_version
+L01,Profile & inventory dirt,all,Run .info/.describe/value_counts; quantify missing tokens vs nulls using dirt_taxonomy,"dirt_taxonomy.csv,dirty_cafe_pos.csv,dirty_retail_store.csv,dirty_excel_export.csv",Table of null% vs sentinel% per column,True,20260921,1.0.0
+L02,Normalize categoricals,cafe_pos,"Fix case, whitespace, typos, payment synonyms on cafe POS","dirty_cafe_pos.csv,clean_cafe_pos.csv,dirt_event_log.csv",item and payment_method match clean vocabulary,True,20260921,1.0.0
+L03,Parse mixed dates,all,Coerce ISO/US/EU/named dates; drop future dates,"dirty_*.csv,clean_*.csv",All dates parse to datetime; no dates > 2024-12-31,True,20260921,1.0.0
+L04,Arithmetic & currency,retail_store,Strip currency prefixes; recompute total; flag D10 breaks,"dirty_retail_store.csv,clean_retail_store.csv",total_spent == qty * price * (0.9 if discount else 1) within 0.01,True,20260921,1.0.0
+L05,Boolean & discount hygiene,retail_store,Map Yes/No/Y/N/1/0 to boolean discount_applied,"dirty_retail_store.csv,clean_retail_store.csv",discount_applied dtype bool; matches clean,True,20260921,1.0.0
+L06,Excel export triage,excel_export,Drop header-shadow/title junk rows; strip units; eval-safe parse of numbers; ignore formula leaks,"dirty_excel_export.csv,clean_excel_export.csv",Row count == clean; no D20 rows remain; numerics typed,True,20260921,1.0.0
+L07,Key integrity,"cafe_pos,retail_store",Detect duplicate transaction_id; decide keep-first vs investigate,"dirty_cafe_pos.csv,dirty_retail_store.csv,dirt_event_log.csv",Duplicate rate matches event log D12 count,True,20260921,1.0.0
+L08,Before/after scorecard,all,Reproduce before_after_metrics.csv completeness & uniqueness,"before_after_metrics.csv,dirty_*.csv,clean_*.csv",Your metrics within 1pp of shipped scorecard,True,20260921,1.0.0
