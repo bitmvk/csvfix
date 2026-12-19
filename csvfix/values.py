@@ -88,7 +88,7 @@ MONTHS.update({name: i + 1 for i, name in enumerate(
 MONTHS["sept"] = 9
 
 PARTIAL_ISO = _re(r"\d{4}(-(0[1-9]|1[0-2]))?")                            # 2026 or 2026-03
-TIMESTAMP = _re(r"(\d{4})-(\d{2})-(\d{2})[T ]\d{2}:\d{2}.*")               # 2026-03-12 10:30
+TIMESTAMP = _re(r"(.*\d)[T ]\d{1,2}:\d{2}.*")                              # 2026-03-12 10:30
 YEAR_FIRST = _re(r"(\d{4})([-/])(\d{1,2})\2(\d{1,2})")                    # 2026/3/12
 NUMERIC = _re(r"(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})")                # 12/03/2026
 DAY_NAME = _re(r"(\d{1,2})[- ]([A-Za-z]+)[- ,]+(\d{4}|\d{2})")            # 12-Mar-26
@@ -112,7 +112,8 @@ def parse_date(text: str) -> Reading:
     if PARTIAL_ISO.fullmatch(text):
         return Reading("plain")
     if match := TIMESTAMP.fullmatch(text):
-        return Reading("plain") if _iso(match[1], int(match[2]), match[3]) else INVALID
+        day = parse_date(match[1])      # left as it is: a plain date would lose the time
+        return INVALID if day.kind == "invalid" else Reading("plain", evidence=day.evidence)
     if match := YEAR_FIRST.fullmatch(text):
         year, _, month, day = match.groups()
         iso, evidence = _iso(year, int(month), day), ""

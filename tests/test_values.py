@@ -38,7 +38,8 @@ def test_not_numbers(text):
     assert parse_number(text).kind == "invalid"
 
 
-@pytest.mark.parametrize("text", ["2026-03-12", "2026", "2026-03", "2026-03-12 10:30"])
+@pytest.mark.parametrize("text", ["2026-03-12", "2026", "2026-03", "2026-03-12 10:30", "2026-03-12T10:30:00Z",
+                                  "04/01/2020 03:09", "25-Jun-2018 9:15 PM"])
 def test_iso_and_partial_dates_are_left_alone(text):
     assert parse_date(text).kind == "plain"
 
@@ -61,6 +62,7 @@ def test_two_digit_year_is_a_guess():
     assert parse_date("01-Jan-69").options == {"y": "1969-01-01"}
 
 
-@pytest.mark.parametrize("text", ["2026-02-31", "31/02/2026", "13/13/2026", "12-Foo-2026", "hello", "1.2.10", "2026-02-31 10:30"])
+@pytest.mark.parametrize("text", ["2026-02-31", "31/02/2026", "13/13/2026", "12-Foo-2026", "hello", "1.2.10", "2026-02-31 10:30",
+                                  "31/02/2026 10:30", "hello 10:30"])
 def test_impossible_dates(text):
     assert parse_date(text).kind == "invalid"

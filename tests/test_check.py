@@ -52,3 +52,9 @@ def test_report_file(run, tmp_path):
 def test_unknown_rule(run):
     result = run("check", "a\n1\n", "--only", "nope")
     assert result.code == 2 and "typos" in result.err
+
+
+def test_long_codes_with_letters_are_ids(issues):
+    codes = [f"20240104{n}" for n in range(86939, 86999, 3)]
+    assert issues(column("collision_index", codes + ["202417H100324"])) == set()
+    assert issues(column("quantity", NUMBERS + ["3x"])) == {("invalid", "correct", "quantity", 14)}

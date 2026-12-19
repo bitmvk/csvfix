@@ -103,8 +103,9 @@ csvfix/rules.py    the ten rules; each returns proposals
 csvfix/table.py    loading and saving without losing anything
 csvfix/cli.py      commands, flags, questions and the report
 csvfix/record.py   the change log and saved answers
-tests/             149 pytest tests
-scripts/           make_corrupt.py (inject known errors), evaluate.py (score against the answer key)
+tests/             155 pytest tests
+scripts/           make_corrupt.py (inject known errors), evaluate.py (score against the answer key),
+                   evaluate_real.py (score on public datasets)
 examples/          demo.csv, demo_next_month.csv, and the benchmark files with results.json
 ```
 
@@ -122,14 +123,45 @@ Reproduce with `python -m pytest` and `python scripts/evaluate.py --big`.
 
 Every kind scores 100% except **typos, at 60%** (50–80%): words under 5 letters are skipped on purpose.
 
-**Real data:** 11 files (1,078,000 cells) of an IMDb movie dataset that is already clean.
+**Public dirty datasets with a clean copy:** 9 files from 4 datasets, 37,667 wrong cells we did not inject.
+The data and its sources are on the `sampledata` branch:
+
+```
+git archive origin/sampledata datasets | tar -x -C /some/folder
+python scripts/evaluate_real.py /some/folder/datasets
+```
+
+| | Default settings | With `--missing` for `UNKNOWN`, `ERROR`, `1900-01-01`, `2099-12-31` |
+|---|---|---|
+| Cells `sanitize` changed | 3,741 | 6,973 |
+| ... that were correct before | **0** | **0** |
+| ... that now equal the clean copy | 3,726 | 3,855 (3,103 more are blanked missing words) |
+| Wrong cells reported by any rule | 62.7% | 69.7% |
+| Reports that were right, without blanks and outliers | 14,778 of 14,784 | 17,418 of 17,424 |
+
+- **Recall is below our 85% target here.** We miss units (`12.0 oz`), synonyms (`credit_card`), mixed yes/no styles,
+  totals that do not add up, and values that look normal but are wrong.
+- The other 15 default changes tidied the format of a cell that also had a second error.
+- **Outliers are weak:** only 2,956 of 39,191 flags (7.5%) were real errors. This is why they always need an answer.
+- We chose the extra missing words after looking at the data, as a user would after running `check`.
+
+**Robustness:** we ran `check` and `sanitize` on all 40 files of that collection (1.48 million rows, 22.8 million cells).
+There were no crashes, no rows or columns were lost, and a second `sanitize` found nothing left to do. The run exposed two
+false alarms, now fixed and tested: times after dates (`04/01/2020 03:09`) and codes with letters (`202417H100324`)
+were called invalid. In the shark attack file we found a date Excel had turned into `21764`. We read it as 1959-08-02, and
+that row's own case number is `1959.08.02`.
+
+**Already clean data:** 11 files (1,078,000 cells) of an IMDb movie dataset.
 - `sanitize` changed **0 cells**, which is correct.
 - 4,150 cells say `none`, a real severity rating here. `sanitize` leaves them alone; `correct` would ask.
 - 5 possible typos flagged, including the genuine `New Orleans. Louisiana`.
 - **Failure case:** with the default range, 13,987 outlier flags, nearly all legitimate values in skewed columns such as vote counts.
 
 ## Limitations
-- We chose the injected errors, so synthetic scores are a regression test, not a promise about real files.
+- We chose the injected errors, so synthetic scores are a regression test. Expect lower recall on real files, as above.
+- Dates with a time are recognised but never rewritten, because a plain date would lose the time.
+- Short codes in a number column, such as tax class `2A` among `1` and `2`, are reported as invalid. Answer no, or skip
+  the column.
 - The IQR rule assumes roughly symmetric data. `correct --only all --yes` would blank real outliers.
 - Columns with more than 20% bad values are treated as text, so their errors are missed.
 - If Excel stripped the leading zeros from every value, nothing is left to reveal it.

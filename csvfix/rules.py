@@ -114,10 +114,12 @@ class Column:
         if any(LEADING_ZERO.fullmatch(v) for v in self.present):     # 007
             return True
         codes = [v for v in self.present if not EXCEL_ROUNDED.fullmatch(v)]
-        if len(codes) < 3 or not all(WHOLE.fullmatch(v) for v in codes):
+        if len(codes) < 3:
             return False
-        if len(codes[0]) >= CODE_LENGTH and len({len(v) for v in codes}) == 1:
-            return True
+        if len(codes[0]) >= CODE_LENGTH and len({len(v) for v in codes}) == 1 and all(map(str.isalnum, codes)):
+            return True                 # letters are fine here: 2024010486939, 202417H100324
+        if not all(WHOLE.fullmatch(v) for v in codes):
+            return False
         total = sum(self.present.values())
         numbers = [int(v) for v in codes]       # 1, 2, 3 ... and hardly any repeats
         return total - len(codes) <= total * 0.05 and all(b == a + 1 for a, b in zip(numbers, numbers[1:]))
