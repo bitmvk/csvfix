@@ -1,7 +1,6 @@
 """Measure CSVFix on public dirty datasets that come with a clean copy to compare against.
 
-    git archive origin/sampledata datasets | tar -x -C /some/folder
-    python scripts/evaluate_real.py /some/folder/datasets
+    python scripts/evaluate_real.py datasets
 """
 import sys
 from collections import Counter

@@ -106,6 +106,7 @@ csvfix/record.py   the change log and saved answers
 tests/             155 pytest tests
 scripts/           make_corrupt.py (inject known errors), evaluate.py (score against the answer key),
                    evaluate_real.py (score on public datasets)
+datasets/          public dirty datasets used for testing
 examples/          demo.csv, demo_next_month.csv, and the benchmark files with results.json
 ```
 
@@ -124,12 +125,8 @@ Reproduce with `python -m pytest` and `python scripts/evaluate.py --big`.
 Every kind scores 100% except **typos, at 60%** (50–80%): words under 5 letters are skipped on purpose.
 
 **Public dirty datasets with a clean copy:** 9 files from 4 datasets, 37,667 wrong cells we did not inject.
-The data and its sources are on the `sampledata` branch:
-
-```
-git archive origin/sampledata datasets | tar -x -C /some/folder
-python scripts/evaluate_real.py /some/folder/datasets
-```
+The data is in `datasets/`, with its sources in `datasets/README.md`. Reproduce with
+`python scripts/evaluate_real.py datasets`.
 
 | | Default settings | With `--missing` for `UNKNOWN`, `ERROR`, `1900-01-01`, `2099-12-31` |
 |---|---|---|
