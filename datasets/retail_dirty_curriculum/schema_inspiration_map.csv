@@ -1,0 +1,4 @@
+our_theme,inspiration_host,inspiration_license,our_action,note,is_synthetic,schema_version
+Cafe POS dirty transactions,ahmedmohamed2003/cafe-sales-dirty-data-for-cleaning-training,CC-BY-SA-4.0,theme_only_not_redistributed,Original CPOS_* rows + dirt taxonomy; SA avoided,True,1.0.0
+Multi-category retail dirty sales,ahmedmohamed2003/retail-store-sales-dirty-for-data-cleaning,CC-BY-SA-4.0,theme_only_not_redistributed,Original RSTORE_* catalog (Bakery/Dairy/Produce/...); SA avoided,True,1.0.0
+Excel-export structural dirt,shivavashishtha/dirty-excel-data,unknown,excluded_muddy_license,Original XLS_* regional export with D16/D18/D20 patterns; host not rehosted,True,1.0.0

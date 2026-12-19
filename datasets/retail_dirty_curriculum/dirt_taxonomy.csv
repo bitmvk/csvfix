@@ -1,0 +1,21 @@
+dirt_code,description,quality_dimension,channels,is_synthetic,generation_seed,schema_version
+D01_MISSING_NULL,True missing (NaN / blank cell),completeness,"cafe,retail,excel",True,20260921,1.0.0
+D02_MISSING_TOKEN,Sentinel missing token: UNKNOWN / N/A / - / None / null,completeness,"cafe,retail,excel",True,20260921,1.0.0
+D03_ERROR_TOKEN,Literal ERROR string in numeric or categorical field,validity,"cafe,retail",True,20260921,1.0.0
+D04_CASE_INCONSISTENCY,Inconsistent casing: coffee / Coffee / COFFEE,consistency,"cafe,retail,excel",True,20260921,1.0.0
+D05_WHITESPACE,Leading/trailing/double whitespace in labels,consistency,"cafe,retail,excel",True,20260921,1.0.0
+D06_TYPO,"Common typos: Coffe, Sandwitch, Smoothiee",validity,"cafe,retail",True,20260921,1.0.0
+D07_DATE_FORMAT_MIX,Mixed date formats: ISO / US slash / EU / named month,consistency,"cafe,retail,excel",True,20260921,1.0.0
+D08_CURRENCY_PREFIX,"Currency symbols or codes glued to amounts ($4.00, USD 4)",validity,"excel,retail",True,20260921,1.0.0
+D09_THOUSAND_SEP,"Thousands separator / comma decimal (1,234.50 or 1.234,50)",validity,excel,True,20260921,1.0.0
+D10_ARITHMETIC_BREAK,total_spent != quantity * price_per_unit,consistency,"cafe,retail",True,20260921,1.0.0
+D11_NEGATIVE_OR_REFUND,Negative quantity or refund token instead of signed qty,validity,retail,True,20260921,1.0.0
+D12_DUPLICATE_KEY,Duplicate transaction_id (key integrity),uniqueness,"cafe,retail",True,20260921,1.0.0
+D13_FUTURE_DATE,Transaction date after generation cutoff,validity,"cafe,retail",True,20260921,1.0.0
+D14_CATEGORY_ITEM_MISMATCH,Item not belonging to declared category,consistency,retail,True,20260921,1.0.0
+D15_BOOL_MIXED,Boolean as True/False/Yes/No/1/0/Y/N mixed,consistency,"retail,excel",True,20260921,1.0.0
+D16_EXCEL_FORMULA_LEAK,Cell contains leaked formula text like =B2*C2,validity,excel,True,20260921,1.0.0
+D17_MOJIBAKE,Encoding artifact in product name (cafÃ©),validity,"excel,cafe",True,20260921,1.0.0
+D18_UNIT_IN_NUMBER,Quantity as '2 pcs' / '3x' instead of pure number,validity,excel,True,20260921,1.0.0
+D19_PAYMENT_SYNONYM,Payment synonyms: CC / Credit Card / credit_card / visa,consistency,"cafe,retail",True,20260921,1.0.0
+D20_HEADER_SHADOW,Excel-style junk rows / repeated header mid-file (export artifact),structure,excel,True,20260921,1.0.0
