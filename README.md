@@ -175,7 +175,8 @@ that row's own case number is `1959.08.02`.
 - Blank lines in multi-column files and unneeded quotes are not kept. Short rows are padded with blanks.
 
 ## Member contributions
-Sahithi: ___  Ainesh: ___  Vivek: ___  Kartik: ___
+- **Malyala Sahithi Purna** and **Ainesh Godse**: data acquisition and cleaning rules
+- **Mullangi Vivekananda** and **Kartik Adhiraju**: planning and coding
 
 ## Changes to the concept note
 - **Report only → report, sanitize, correct.** Our first version had one `fix` command that mixed safe changes with
