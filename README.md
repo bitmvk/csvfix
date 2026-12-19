@@ -41,7 +41,28 @@ some out. `correct` asks one question per distinct change, not per cell:
 | `check --near` | also report rows that differ only in case or spacing |
 | `correct --sanitize` | run every sanitize rule first |
 | `correct --yes` | no questions: accept suggestions, skip changes that have none |
+| `correct --save-answers FILE` | save your answers to reuse on the next file |
+| `correct --answers FILE` | reuse saved answers; stop or ask only for new questions |
+| `--log FILE` | write every change to a CSV: line, column, rule, before, after, why |
+| `--dry-run` | show the changes without writing any file, even with `-o` |
+| `--columns a,b` / `--skip-columns a,b` | look only at some columns |
+| `--missing TBD,999` | extra words that mean missing |
+| `--outlier-range 3` | how far outside the middle half is an outlier (default 1.5) |
 | `--force` | overwrite an existing output (never the input) |
+
+### Settings for one column
+`--only`, `--skip`, `--missing` and `--outlier-range` can be repeated, and take `COLUMN=VALUE`:
+```
+csvfix check data.csv --outlier-range 3 --outlier-range salary=5 --missing age=999,0 --skip notes=typos
+```
+For `--only` and `--outlier-range`, the column's own value replaces the general one. `--skip` and `--missing` add to it.
+
+### The same messy file every month
+```
+csvfix correct march.csv -o march_clean.csv --only dates,typos --save-answers answers.json
+csvfix correct april.csv -o april_clean.csv --only dates,typos --answers answers.json
+```
+Known problems are fixed without asking. A new one is asked, or stops the run if nobody is there to answer.
 
 Use `-` to read from stdin. Exit codes: 0 ok, 1 issues found with `--strict`, 2 error.
 
@@ -74,15 +95,17 @@ file → table.py (load) → rules.py (find proposals) → cli.py → table.py (
                          values.py                    sanitize: apply the certain ones
                   (what can this text mean?)          correct: ask about the others
 ```
-All three commands use the same proposals, so the report and the changes cannot disagree.
+All three commands use the same proposals, so the report and the changes cannot disagree. Each column's facts (type,
+missing words, the meaning of each distinct value) are worked out once and shared by every rule.
 ```
 csvfix/values.py   the possible meanings of one number or date
 csvfix/rules.py    the ten rules; each returns proposals
 csvfix/table.py    loading and saving without losing anything
-csvfix/cli.py      commands, questions and the report
-tests/             128 pytest tests
+csvfix/cli.py      commands, flags, questions and the report
+csvfix/record.py   the change log and saved answers
+tests/             149 pytest tests
 scripts/           make_corrupt.py (inject known errors), evaluate.py (score against the answer key)
-examples/          demo.csv, and the benchmark files with results.json
+examples/          demo.csv, demo_next_month.csv, and the benchmark files with results.json
 ```
 
 ## Test evidence
@@ -95,7 +118,7 @@ Reproduce with `python -m pytest` and `python scripts/evaluate.py --big`.
 | Recall | ≥ 85% | **97.1%** (96.4–98.6% over 10 seeds) | 30% |
 | Precision | ≥ 90% | **100%** (all 10 seeds) | 100% |
 | False flags on the clean file | ≤ 5 | 0 | |
-| Check 100,000 rows | < 5 s | 3.4 s | |
+| Check 100,000 rows | < 5 s | about 2 s | |
 
 Every kind scores 100% except **typos, at 60%** (50–80%): words under 5 letters are skipped on purpose.
 
@@ -103,7 +126,7 @@ Every kind scores 100% except **typos, at 60%** (50–80%): words under 5 letter
 - `sanitize` changed **0 cells**, which is correct.
 - 4,150 cells say `none`, a real severity rating here. `sanitize` leaves them alone; `correct` would ask.
 - 5 possible typos flagged, including the genuine `New Orleans. Louisiana`.
-- **Failure case:** 13,987 outlier flags, nearly all legitimate values in skewed columns such as vote counts.
+- **Failure case:** with the default range, 13,987 outlier flags, nearly all legitimate values in skewed columns such as vote counts.
 
 ## Limitations
 - We chose the injected errors, so synthetic scores are a regression test, not a promise about real files.
@@ -113,6 +136,9 @@ Every kind scores 100% except **typos, at 60%** (50–80%): words under 5 letter
 - Typos: English-style single-letter slips only, and the right spelling must appear at least 10 times.
 - `sanitize` rewrites the values that hint at a column's date or comma style, so running it first can
   remove the suggestion in a later `correct`.
+- `--columns` turns `duplicates` off, because it compares whole rows.
+- Saved answers match on column name and kind of change. A saved "day first" applies to every ambiguous date
+  in that column next time, so check the column still uses the same order.
 - The whole file is held in memory. UTF-8 and Latin-1 only; UTF-16 is refused with a message.
 - Blank lines in multi-column files and unneeded quotes are not kept. Short rows are padded with blanks.
 

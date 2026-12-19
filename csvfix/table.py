@@ -12,7 +12,7 @@ import re
 import sys
 import tempfile
 from dataclasses import dataclass
-from typing import Iterator, List, Optional, Set, Tuple
+from typing import Iterator, List, Set, Tuple
 
 DELIMITERS = (",", ";", "\t", "|")
 SAMPLE_ROWS = 20                        # records looked at to choose the delimiter
@@ -35,6 +35,11 @@ class Table:
 
     def rows(self) -> Iterator[Tuple[str, ...]]:
         return zip(*self.columns)
+
+    def label(self, col: int) -> str:
+        """The header, made unique if the file repeats it."""
+        name = self.headers[col]
+        return name if self.headers.count(name) == 1 else f"{name} (column {col + 1})"
 
     def drop_rows(self, drop: Set[int]) -> None:
         self.columns = [[v for row, v in enumerate(values) if row not in drop]

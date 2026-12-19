@@ -7,14 +7,14 @@
     "false_flags": 0,
     "per_category_recall": {
       "typos": 0.6,
-      "numbers": 1.0,
       "dates": 1.0,
-      "duplicates": 1.0,
-      "spaces": 1.0,
-      "missing": 1.0,
-      "excel": 1.0,
       "invalid": 1.0,
-      "outliers": 1.0
+      "duplicates": 1.0,
+      "outliers": 1.0,
+      "missing": 1.0,
+      "spaces": 1.0,
+      "excel": 1.0,
+      "numbers": 1.0
     }
   },
   "baseline": {
@@ -22,15 +22,15 @@
     "precision": 1.0,
     "per_category_recall": {
       "typos": 0.0,
-      "numbers": 0.0,
       "dates": 0.0,
-      "duplicates": 1.0,
-      "spaces": 0.0,
-      "missing": 0.88,
-      "excel": 0.0,
       "invalid": 0.0,
-      "outliers": 0.0
+      "duplicates": 1.0,
+      "outliers": 0.0,
+      "missing": 0.88,
+      "spaces": 0.0,
+      "excel": 0.0,
+      "numbers": 0.0
     }
   },
-  "seconds_100k_rows": 3.39
+  "seconds_100k_rows": 2.04
 }

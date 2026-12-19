@@ -42,4 +42,4 @@ def test_ordinary_scientific_numbers_are_fine(issues):
 @pytest.mark.parametrize("rows, warned", [(65_535, True), (65_534, False)])
 def test_file_cut_off_at_the_excel_row_limit(rows, warned):
     table = Table(["n"], [["x"] * rows], list(range(2, rows + 2)))
-    assert bool(csvfix.rules.find(table, "excel")) == warned
+    assert bool(csvfix.rules.find(table, "excel", {}, csvfix.rules.ROW_RULES)) == warned

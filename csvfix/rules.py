@@ -14,14 +14,12 @@ import statistics
 from collections import Counter
 from dataclasses import asdict, dataclass
 from decimal import Decimal
-from typing import Dict, Iterable, List, Optional, Set
+from typing import Callable, Dict, FrozenSet, Iterable, List, Optional, Set
 
 from .table import Table
-from .values import (EXCEL_ROUNDED, excel_day, is_missing_token, number_value, parse_date,
-                     parse_number)
+from .values import EXCEL_ROUNDED, MISSING_TOKENS, Reading, excel_day, parse_date, parse_number
 
 TYPE_THRESHOLD = 0.80   # share of values that must parse for a column to be number/date
-IQR_K = 1.5             # outlier fence: Q1 - K*IQR .. Q3 + K*IQR
 MIN_OUTLIER_N = 8       # too few numbers -> quartiles are meaningless
 TYPO_MIN_COUNT = 10     # the correct spelling must be used at least this often ...
 TYPO_RATIO = 10         # ... and this many times more than the typo
@@ -32,8 +30,17 @@ CODE_LENGTH = 8         # whole numbers all this long or longer are codes (phone
 
 ID_NAME = re.compile(r"(^|[_\- ])(user|customer|order|employee|student|product)?id$"
                      r"|(zip|pin|postal)[_\- ]?(code)?$|phone|mobile", re.IGNORECASE)
+LEADING_ZERO, WHOLE, DIGIT = re.compile(r"0\d+"), re.compile(r"\d{1,18}"), re.compile(r"\d")
 
 Cells = Dict[int, Dict[str, str]]  # row position -> {answer letter: new text}
+
+
+@dataclass(frozen=True)
+class Settings:
+    """What the user chose for one column."""
+    rules: FrozenSet[str] = frozenset()         # the rules switched on
+    missing: FrozenSet[str] = frozenset()       # extra words that mean missing, in lower case
+    outlier_range: float = 1.5                  # usual range: Q1 - N*IQR .. Q3 + N*IQR
 
 
 @dataclass
@@ -44,6 +51,7 @@ class Proposal:
     column: Optional[int]       # column position; None means whole rows
     cells: Cells
     why: str
+    change: str                 # names the question, so a saved answer can be matched to it
     suggested: Optional[str] = "y"  # None when the data gives no hint
 
 
@@ -61,115 +69,158 @@ class Issue:
         return asdict(self)
 
 
-# ----------------------------------------------------------- column helpers
-def column_kind(values: List[str]) -> str:
-    """number / date / text / empty, decided by an 80% vote of the non-missing values."""
-    present = [v.strip() for v in values if v.strip() and not is_missing_token(v)]
-    if not present:
-        return "empty"
-    for kind, parse in (("number", parse_number), ("date", parse_date)):
-        readable = sum(parse(v).kind != "invalid" for v in present)
-        if readable / len(present) >= TYPE_THRESHOLD:
-            return kind
-    return "text"
+# ------------------------------------------------------------ column facts
+class Column:
+    """One column plus the facts every rule needs, worked out once.
+
+    Works on distinct values: 100,000 rows often hold only a few hundred of them."""
+
+    def __init__(self, name: str, values: List[str], settings: Settings) -> None:
+        self.name, self.values, self.settings = name, values, settings
+        self.texts = [v.strip() for v in values]
+        counts = Counter(self.texts)
+        self.missing = {t for t in counts if t.lower() in MISSING_TOKENS or t.lower() in settings.missing}
+        self.present = {t: n for t, n in counts.items() if t and t not in self.missing}
+        self.kind, self.readings = self._vote()
+        self.is_id = self._is_id()
+
+    def _vote(self) -> tuple:
+        """number / date / text / empty: 80% of the non-missing values must be readable."""
+        if not self.present:
+            return "empty", {}
+        for kind, parse in (("number", parse_number), ("date", parse_date)):
+            readings = self._read(parse)
+            if readings:
+                return kind, readings
+        return "text", {}
+
+    def _read(self, parse: Callable[[str], Reading]) -> Optional[Dict[str, Reading]]:
+        """Every value's meaning, or None as soon as too many are unreadable."""
+        total, invalid, readings = sum(self.present.values()), 0, {}
+        for text, count in self.present.items():
+            readings[text] = parse(text)
+            if readings[text].kind == "invalid":
+                invalid += count
+                if (total - invalid) / total < TYPE_THRESHOLD:
+                    return None
+        return readings
+
+    def _is_id(self) -> bool:
+        """IDs look like numbers, but a median or an outlier of an ID means nothing."""
+        if ID_NAME.search(self.name) or re.search(r"[a-z](Id|ID)$", self.name):
+            return True
+        if self.kind != "number":
+            return False
+        if any(LEADING_ZERO.fullmatch(v) for v in self.present):     # 007
+            return True
+        codes = [v for v in self.present if not EXCEL_ROUNDED.fullmatch(v)]
+        if len(codes) < 3 or not all(WHOLE.fullmatch(v) for v in codes):
+            return False
+        if len(codes[0]) >= CODE_LENGTH and len({len(v) for v in codes}) == 1:
+            return True
+        total = sum(self.present.values())
+        numbers = [int(v) for v in codes]       # 1, 2, 3 ... and hardly any repeats
+        return total - len(codes) <= total * 0.05 and all(b == a + 1 for a, b in zip(numbers, numbers[1:]))
+
+    def rows_with(self, texts: Iterable[str]) -> List[int]:
+        """Rows whose value is one of these."""
+        wanted = set(texts)
+        return [row for row, t in enumerate(self.texts) if t in wanted] if wanted else []
+
+    def plain_numbers(self) -> Dict[str, str]:
+        """text -> plain form, leaving out invalid values and those with two meanings."""
+        plain = {t: t if r.kind == "plain" else r.options.get("y") for t, r in self.readings.items()}
+        return {t: p for t, p in plain.items() if p is not None}
 
 
-def is_id_column(name: str, values: List[str]) -> bool:
-    """IDs look like numbers, but a median or an outlier of an ID means nothing."""
-    if ID_NAME.search(name) or re.search(r"[a-z](Id|ID)$", name):
-        return True
-    present = [v.strip() for v in values if v.strip() and not is_missing_token(v)]
-    if any(re.fullmatch(r"0\d+", v) for v in present):      # 007
-        return True
-    present = [v for v in present if not EXCEL_ROUNDED.fullmatch(v)]
-    if len(present) < 3 or not all(re.fullmatch(r"\d{1,18}", v) for v in present):
-        return False
-    if len(present[0]) >= CODE_LENGTH and len({len(v) for v in present}) == 1:
-        return True
-    numbers = [int(v) for v in present]
-    return all(b == a + 1 for a, b in zip(numbers, numbers[1:]))
+def analyse(table: Table, settings: Dict[int, Settings]) -> Dict[int, Column]:
+    """Facts about each column that has settings, by position."""
+    return {col: Column(table.headers[col], table.columns[col], chosen) for col, chosen in settings.items()}
 
 
-def _by_value(rule: str, command: str, col: int, values: List[str], rows: Iterable[int],
-              new: Dict[str, str], why: Dict[str, str]) -> List[Proposal]:
-    """One proposal per distinct old value, so equal cells are a single question."""
+def _by_value(rule: str, command: str, col: int, c: Column, why: Dict[str, str],
+              new: Optional[Dict[str, str]] = None) -> List[Proposal]:
+    """One proposal per distinct value in `why`, so equal cells are a single question.
+    The new value comes from `new`, or is blank."""
     groups: Dict[str, Cells] = {}
-    for row in rows:
-        old = values[row]
-        groups.setdefault(old, {})[row] = {"y": new.get(old, "")}
-    return [Proposal(rule, command, col, cells, why[old]) for old, cells in groups.items()]
+    for row in c.rows_with(why):
+        text, old = c.texts[row], c.values[row]
+        after = old.replace(text, new[text], 1) if new else ""
+        groups.setdefault(text, {})[row] = {"y": after}
+    return [Proposal(rule, command, col, cells, why[text], f"{text} → {new[text] if new else 'blank'}")
+            for text, cells in groups.items()]
 
 
 # ------------------------------------------------------------------- rules
-def find_spaces(table: Table, col: int, kind: str) -> List[Proposal]:
+def find_spaces(col: int, c: Column) -> List[Proposal]:
     # Not plain strip(): it also removes control characters, which in a Windows file are letters.
-    cells = {row: {"y": v.strip(SPACES)} for row, v in enumerate(table.columns[col])
-             if v != v.strip(SPACES)}
-    return [Proposal("spaces", "sanitize", col, cells, "spaces around the value")] if cells else []
+    cells = {row: {"y": v.strip(SPACES)} for row, (v, t) in enumerate(zip(c.values, c.texts))
+             if v != t and v != v.strip(SPACES)}
+    return [Proposal("spaces", "sanitize", col, cells, "spaces around the value", "trim")] if cells else []
 
 
-def find_missing(table: Table, col: int, kind: str) -> List[Proposal]:
+def find_missing(col: int, c: Column) -> List[Proposal]:
     """N/A in a number column can only mean missing; in text it may be real (NA = Namibia)."""
-    values = table.columns[col]
-    rows = [row for row, v in enumerate(values) if is_missing_token(v)]
-    command = "sanitize" if kind in ("number", "date") else "correct"
-    reason = (f"can only mean missing in a {kind} column" if command == "sanitize"
-              else "usually means missing, but could be a real word here")
-    why = {values[row]: reason for row in rows}
-    return _by_value("missing", command, col, values, rows, {}, why)
+    listed = {t for t in c.missing if t.lower() in c.settings.missing}
+    found = _by_value("missing", "sanitize", col, c, dict.fromkeys(listed, "you listed it with --missing"))
+    if c.kind in ("number", "date"):
+        command, reason = "sanitize", f"can only mean missing in a {c.kind} column"
+    else:
+        command, reason = "correct", "usually means missing, but could be a real word here"
+    return found + _by_value("missing", command, col, c, dict.fromkeys(c.missing - listed, reason))
 
 
-def find_formats(table: Table, col: int, kind: str) -> List[Proposal]:
+def find_formats(col: int, c: Column) -> List[Proposal]:
     """Rules `numbers` and `dates`: readable values that are not in standard form."""
-    rule, parse = ("numbers", parse_number) if kind == "number" else ("dates", parse_date)
     groups: Dict[tuple, Cells] = {}
-    evidence: Set[str] = set()
-    for row, value in enumerate(table.columns[col]):
-        text = value.strip()
-        reading = parse(text)
-        if reading.evidence:
-            evidence.add(reading.evidence)
-        if reading.options:
-            new = {key: value.replace(text, after, 1) for key, after in reading.options.items()}
-            groups.setdefault((reading.kind, reading.why), {})[row] = new
+    for row in c.rows_with(t for t, r in c.readings.items() if r.options):
+        text, reading = c.texts[row], c.readings[c.texts[row]]
+        groups.setdefault((reading.kind, reading.why), {})[row] = {
+            key: c.values[row].replace(text, after, 1) for key, after in reading.options.items()}
     # Other values in the column may show which convention it uses, but only as a hint.
+    evidence = {r.evidence for r in c.readings.values() if r.evidence}
     hint = evidence.pop() if len(evidence) == 1 else None
-    return [Proposal(rule, "sanitize" if group == "clear" else "correct", col, cells, why,
-                     hint if group == "choice" else "y")
-            for (group, why), cells in groups.items()]
+    rule = "numbers" if c.kind == "number" else "dates"
+    return [Proposal(rule, "sanitize" if kind == "clear" else "correct", col, cells, why, why,
+                     hint if kind == "choice" else "y")
+            for (kind, why), cells in groups.items()]
 
 
-def find_invalid(table: Table, col: int, kind: str) -> List[Proposal]:
-    parse = parse_number if kind == "number" else parse_date
-    values = table.columns[col]
-    if is_id_column(table.headers[col], values):
+def find_invalid(col: int, c: Column) -> List[Proposal]:
+    if c.is_id:
         return []                       # A117 among numeric IDs is still an ID
-    rows = [row for row, v in enumerate(values)
-            if v.strip() and not is_missing_token(v) and parse(v.strip()).kind == "invalid"
-            and not (kind == "date" and excel_day(v.strip()))]    # the excel rule handles those
-    why = {values[row]: f"not a valid {kind}, but the rest of the column is" for row in rows}
-    return _by_value("invalid", "correct", col, values, rows, {}, why)
+    unreadable = [t for t, r in c.readings.items() if r.kind == "invalid"
+                  and not (c.kind == "date" and excel_day(t))]  # the excel rule handles those
+    reason = f"not a valid {c.kind}, but the rest of the column is"
+    return _by_value("invalid", "correct", col, c, dict.fromkeys(unreadable, reason))
 
 
-def find_excel(table: Table, col: int, kind: str) -> List[Proposal]:
+def find_excel(col: int, c: Column) -> List[Proposal]:
     """Damage left by opening and saving the file in Excel."""
-    values = [v.strip() for v in table.columns[col]]
-    if kind == "date":
-        cells = {row: {"y": day} for row, v in enumerate(values) if (day := excel_day(v))}
-        return [Proposal("excel", "correct", col, cells, "Excel turned this date into a day number")] if cells else []
-
     found = []
-    rounded = {row: {} for row, v in enumerate(values) if EXCEL_ROUNDED.fullmatch(v)}
-    if rounded and is_id_column(table.headers[col], values):
+    if c.kind == "date":
+        days = {t: excel_day(t) for t in c.present if excel_day(t)}
+        cells = {row: {"y": days[c.texts[row]]} for row in c.rows_with(days)}
+        if cells:
+            found.append(Proposal("excel", "correct", col, cells, "Excel turned this date into a day number",
+                                  "day number to date"))
+        return found
+
+    rounded = {row: {} for row in c.rows_with(t for t in c.present if EXCEL_ROUNDED.fullmatch(t))}
+    if rounded and c.is_id:
         found.append(Proposal("excel", "you", col, rounded, "Excel rounded a long number and its "
-                              "last digits are lost; get them from the original file"))
-    widths = Counter(len(v) for v in values if v.isdigit())
-    if widths and any(v.startswith("0") and len(v) > 1 for v in values):
+                              "last digits are lost; get them from the original file", "rounded"))
+    if any(LEADING_ZERO.fullmatch(t) for t in c.present):
+        widths: Counter = Counter()
+        for text, count in c.present.items():
+            if text.isdigit():
+                widths[len(text)] += count
         width, count = widths.most_common(1)[0]
-        short = {row: {"y": v.zfill(width)} for row, v in enumerate(values) if v.isdigit() and len(v) < width}
+        short = c.rows_with(t for t in c.present if t.isdigit() and len(t) < width)
         if short and count >= TYPE_THRESHOLD * sum(widths.values()):
-            found.append(Proposal("excel", "correct", col, short,
-                                  f"Excel drops leading zeros; the other codes have {width} digits"))
+            cells = {row: {"y": c.texts[row].zfill(width)} for row in short}
+            found.append(Proposal("excel", "correct", col, cells, "Excel drops leading zeros; "
+                                  f"the other codes have {width} digits", f"pad to {width} digits"))
     return found
 
 
@@ -178,8 +229,8 @@ def find_excel_row_limit(table: Table) -> List[Proposal]:
     total = len(table.lines) + 1        # the header is a row too
     if total not in EXCEL_ROW_LIMITS:
         return []
-    return [Proposal("excel", "you", None, {total - 2: {}},
-                     f"the file stops at exactly {total:,} rows, Excel's limit; later rows may be missing")]
+    return [Proposal("excel", "you", None, {total - 2: {}}, f"the file stops at exactly {total:,} rows, "
+                     "Excel's limit; later rows may be missing", "row limit")]
 
 
 def one_edit_apart(a: str, b: str) -> bool:
@@ -198,18 +249,18 @@ def _spellings(word: str) -> Set[str]:
     return {word} | {word[:i] + word[i + 1:] for i in range(len(word))}
 
 
-def find_typos(table: Table, col: int, kind: str) -> List[Proposal]:
-    values = table.columns[col]
-    words = [v.strip() for v in values]     # spaces are a separate rule, not a typo
-    counts = Counter(w for w in words if w and not is_missing_token(w) and not re.search(r"\d", w))
+def find_typos(col: int, c: Column) -> List[Proposal]:
+    counts = {t: n for t, n in c.present.items() if not DIGIT.search(t)}
     index: Dict[str, Set[str]] = {}
     for word, count in counts.items():
         if count >= TYPO_MIN_COUNT:
             for spelling in _spellings(word):
                 index.setdefault(spelling, set()).add(word)
-    fixes: Dict[str, tuple] = {}            # rare spelling -> (common spelling, reason)
+    if not index:
+        return []
+    new, why = {}, {}
     for rare, count in counts.items():
-        if not index or count * TYPO_RATIO > len(values):
+        if count * TYPO_RATIO > len(c.values):
             continue
         likely = []
         for common in set().union(*(index.get(s, ()) for s in _spellings(rare))):
@@ -218,43 +269,35 @@ def find_typos(table: Table, col: int, kind: str) -> List[Proposal]:
             if common != rare and counts[common] >= TYPO_RATIO * count and (same_letters or close):
                 likely.append((common, "differs only in upper/lower case" if same_letters
                                else "1 letter differs"))
-        if len(likely) == 1:  # two candidates would be a coin toss
-            common, reason = likely[0]
-            fixes[rare] = common, f"{reason} from a value used {counts[common]} times"
-    rows = [row for row, word in enumerate(words) if word in fixes]
-    new = {values[row]: values[row].replace(words[row], fixes[words[row]][0], 1) for row in rows}
-    why = {values[row]: fixes[words[row]][1] for row in rows}
-    return _by_value("typos", "correct", col, values, rows, new, why)
+        if len(likely) == 1:            # two candidates would be a coin toss
+            new[rare], reason = likely[0]
+            why[rare] = f"{reason} from a value used {counts[new[rare]]} times"
+    return _by_value("typos", "correct", col, c, why, new)
 
 
-def find_outliers(table: Table, col: int, kind: str) -> List[Proposal]:
-    values = table.columns[col]
-    if is_id_column(table.headers[col], values):
+def find_outliers(col: int, c: Column) -> List[Proposal]:
+    if c.is_id:
         return []
-    numbers = {}
-    for row, value in enumerate(values):
-        plain = number_value(value.strip())
-        if plain is not None:
-            numbers[row] = float(plain)
+    value = {t: float(plain) for t, plain in c.plain_numbers().items()}
+    numbers = [value[t] for t in c.texts if t in value]
     if len(numbers) < MIN_OUTLIER_N:
         return []
-    q1, _, q3 = statistics.quantiles(numbers.values(), n=4, method="inclusive")
-    low, high = q1 - IQR_K * (q3 - q1), q3 + IQR_K * (q3 - q1)
+    q1, _, q3 = statistics.quantiles(numbers, n=4, method="inclusive")
     if not q3 > q1:
         return []
-    rows = [row for row, x in numbers.items() if x < low or x > high]
-    why = {values[row]: f"outside the usual range {low:.4g} to {high:.4g}" for row in rows}
-    return _by_value("outliers", "correct", col, values, rows, {}, why)
+    reach = c.settings.outlier_range * (q3 - q1)
+    low, high = q1 - reach, q3 + reach
+    reason = f"outside the usual range {low:.4g} to {high:.4g}"
+    return _by_value("outliers", "correct", col, c, {t: reason for t, x in value.items() if not low <= x <= high})
 
 
-def find_fill(table: Table, col: int, kind: str) -> List[Proposal]:
-    values = table.columns[col]
-    blanks = [row for row, v in enumerate(values) if not v.strip()]
-    if not blanks or kind == "empty" or is_id_column(table.headers[col], values):
+def find_fill(col: int, c: Column) -> List[Proposal]:
+    blanks = [row for row, t in enumerate(c.texts) if not t]
+    if not blanks or c.is_id:
         return []
-    if kind == "number":
-        plain = [number_value(v.strip()) for v in values]
-        numbers = [Decimal(v) for v in plain if v is not None]
+    if c.kind == "number":
+        plain = c.plain_numbers()
+        numbers = [Decimal(plain[t]) for t in c.texts if t in plain]
         if not numbers:
             return []
         whole = all(n == n.to_integral_value() for n in numbers)
@@ -262,13 +305,13 @@ def find_fill(table: Table, col: int, kind: str) -> List[Proposal]:
         median = statistics.median_low(numbers) if whole else statistics.median(numbers)
         fill, why = format(median, "f"), f"median of {len(numbers)} numbers"
     else:
-        known = Counter(v for v in values if v.strip() and not is_missing_token(v)
-                        and (kind == "text" or parse_date(v.strip()).kind != "invalid"))
-        if not known or known.most_common(1)[0][1] < 2:
-            return []  # nothing repeats, so there is no "most common" value
-        fill, count = known.most_common(1)[0]
-        why = f"most common value, used {count} times"
-    return [Proposal("fill", "correct", col, {row: {"y": fill} for row in blanks}, why)]
+        known = {t: n for t, n in c.present.items()
+                 if c.kind == "text" or c.readings[t].kind != "invalid"}
+        fill = max(known, key=known.get, default="")
+        if known.get(fill, 0) < 2:
+            return []                   # nothing repeats, so there is no "most common" value
+        why = f"most common value, used {known[fill]} times"
+    return [Proposal("fill", "correct", col, {row: {"y": fill} for row in blanks}, why, "fill blanks")]
 
 
 def find_duplicates(table: Table) -> List[Proposal]:
@@ -278,11 +321,12 @@ def find_duplicates(table: Table) -> List[Proposal]:
         if record in seen:
             cells[row] = {"y": ""}
         seen.add(record)
-    return [Proposal("duplicates", "correct", None, cells, "exact copy of an earlier row")] if cells else []
+    return [Proposal("duplicates", "correct", None, cells, "exact copy of an earlier row",
+                     "drop repeats")] if cells else []
 
 
 # rule -> (finder, column kinds it applies to)
-COLUMN_RULES = {
+COLUMN_RULES: Dict[str, tuple] = {
     "spaces": (find_spaces, ("number", "date", "text", "empty")),
     "excel": (find_excel, ("number", "date")),
     "missing": (find_missing, ("number", "date", "text", "empty")),
@@ -301,50 +345,66 @@ CORRECT_RULES = ("duplicates", "fill", "excel", "missing", "numbers", "dates", "
 ALL_RULES = ("spaces",) + CORRECT_RULES
 
 
+ROW_RULES = frozenset({"duplicates", "excel"})      # these also judge whole rows
+
+
 # ---------------------------------------------------- used by the commands
-def find(table: Table, rule: str, kinds: Optional[List[str]] = None) -> List[Proposal]:
-    """Every proposal one rule makes for the table as it is now."""
-    if rule == "duplicates":
-        return find_duplicates(table)
-    finder, applies_to = COLUMN_RULES[rule]
-    kinds = kinds or [column_kind(values) for values in table.columns]
-    whole_file = find_excel_row_limit(table) if rule == "excel" else []
-    return whole_file + [p for col, kind in enumerate(kinds) if kind in applies_to
-                         for p in finder(table, col, kind)]
+def find(table: Table, rule: str, columns: Dict[int, Column], row_rules: FrozenSet[str]) -> List[Proposal]:
+    """Every proposal one rule makes, for the columns that have it switched on.
+    `columns` must describe the table as it is now; `row_rules` are those that judge whole rows."""
+    found: List[Proposal] = []
+    if rule in row_rules:
+        found += find_duplicates(table) if rule == "duplicates" else find_excel_row_limit(table)
+    if rule in COLUMN_RULES:
+        finder, applies_to = COLUMN_RULES[rule]
+        for col, c in columns.items():
+            if rule in c.settings.rules and c.kind in applies_to:
+                found += finder(col, c)
+    return found
 
 
-def apply(table: Table, proposal: Proposal, answer: str = "y") -> None:
-    """Carry out a proposal using one of its answer letters."""
-    if proposal.column is None:
-        table.drop_rows(set(proposal.cells))
-        return
-    values = table.columns[proposal.column]
-    for row, options in proposal.cells.items():
+def apply(table: Table, p: Proposal, answer: str = "y") -> List[tuple]:
+    """Carry out a proposal using one of its answer letters. Returns a log entry per change."""
+    if p.column is None:
+        records = list(table.rows())
+        log = [(table.lines[row], "*", p.command, p.rule, table.delimiter.join(records[row]),
+                "(row dropped)", p.why) for row in p.cells]
+        table.drop_rows(set(p.cells))
+        return log
+    values, log = table.columns[p.column], []
+    for row, options in p.cells.items():
+        log.append((table.lines[row], table.label(p.column), p.command, p.rule, values[row],
+                    options[answer], p.why))
         values[row] = options[answer]
+    return log
 
 
-def check(table: Table, rules: Iterable[str], kinds: List[str], near: bool = False) -> List[Issue]:
+def refresh(table: Table, columns: Dict[int, Column], changed: List[Proposal]) -> None:
+    """Bring the column facts up to date after applying proposals."""
+    rows_dropped = any(p.column is None for p in changed)
+    for col in list(columns) if rows_dropped else {p.column for p in changed}:
+        columns[col] = Column(table.headers[col], table.columns[col], columns[col].settings)
+
+
+def check(table: Table, columns: Dict[int, Column], row_rules: FrozenSet[str],
+          near: bool = False) -> List[Issue]:
     """Turn the proposals into a flat list of issues, one per affected cell."""
-    rules = set(rules)
     issues: List[Issue] = []
-
-    def add(rule: str, command: str, col: Optional[int], row: int, detail: str) -> None:
-        issues.append(Issue(rule, command, "*" if col is None else table.headers[col], table.lines[row],
-                            "" if col is None else table.columns[col][row], detail))
-
     for rule in ALL_RULES:
-        if rule not in rules or rule == "fill":
+        if rule == "fill":              # blanks are reported below, as missing
             continue
-        for p in find(table, rule, kinds):
+        for p in find(table, rule, columns, row_rules):
+            label = "*" if p.column is None else table.label(p.column)
             for row, options in p.cells.items():
                 new = " or ".join(options.values())
-                add(rule, p.command, p.column, row, p.why + (f"; could be {new}" if new else ""))
-    if rules & {"missing", "fill"}:  # blanks are missing values that `correct --only fill` can fill
-        for col, values in enumerate(table.columns):
-            for row, value in enumerate(values):
-                if not value.strip():
-                    add("missing", "correct", col, row, "blank")
-    if near and "duplicates" in rules:
+                issues.append(Issue(rule, p.command, label, table.lines[row],
+                                    "" if p.column is None else table.columns[p.column][row],
+                                    p.why + (f"; could be {new}" if new else "")))
+    for col, c in columns.items():
+        if c.settings.rules & {"missing", "fill"}:
+            issues += [Issue("missing", "correct", table.label(col), table.lines[row], c.values[row], "blank")
+                       for row, t in enumerate(c.texts) if not t]
+    if near and "duplicates" in row_rules:
         issues += _near_duplicates(table)
     return issues
 

@@ -25,7 +25,7 @@ def run(tmp_path, monkeypatch, capsys):
         monkeypatch.setattr("sys.stdin", io.StringIO() if answers is None
                             else Terminal("".join(a + "\n" for a in answers)))
         arguments = [command, str(source), *options]
-        if command != "check":
+        if command != "check" and "--dry-run" not in options:
             arguments += ["-o", str(output)]
         result = Result()
         result.code = main(arguments)

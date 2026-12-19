@@ -8,7 +8,7 @@ from collections import defaultdict
 
 import pandas as pd
 
-from csvfix.rules import ALL_RULES, check, column_kind
+from csvfix.rules import ALL_RULES, ROW_RULES, Settings, analyse, check
 from csvfix.table import load_table
 from make_corrupt import corrupt, gen_clean
 
@@ -36,8 +36,9 @@ def baseline_flags(path):
 
 def csvfix_flags(path):
     table = load_table(path)
-    kinds = [column_kind(values) for values in table.columns]
-    return [(i.rule, i.column, i.row) for i in check(table, ALL_RULES, kinds)]
+    everything = {col: Settings(frozenset(ALL_RULES)) for col in range(len(table.headers))}
+    issues = check(table, analyse(table, everything), ROW_RULES)
+    return [(i.rule, i.column, i.row) for i in issues]
 
 
 def main():

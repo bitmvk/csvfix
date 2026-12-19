@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import math
 import os
 import sys
 import time
 from collections import Counter
-from typing import Dict, List, Optional, Sequence, Tuple
+from dataclasses import replace
+from typing import Dict, List, Optional, Set, Tuple
 
 from . import __version__
-from .rules import (ALL_RULES, CORRECT_RULES, SANITIZE_RULES, Issue, Proposal, apply, check,
-                    column_kind, find)
+from .record import Answers, load_answers, save_answers, save_log
+from .rules import (ALL_RULES, COLUMN_RULES, CORRECT_RULES, ROW_RULES, SANITIZE_RULES, Column,
+                    Issue, Proposal, Settings, analyse, apply, check, find, refresh)
 from .table import CsvFixError, Table, check_output, load_table, save_table, write_file
 
 EXIT_OK, EXIT_ISSUES, EXIT_ERROR = 0, 1, 2
@@ -39,23 +43,109 @@ DESCRIPTIONS = {
 
 
 # ----------------------------------------------------------- shared helpers
-def choose_rules(command: str, only: Optional[str], skip: Optional[str]) -> List[str]:
-    """Apply --only and --skip. Changing data is opt-in, so only `check` has a default."""
-    valid = RULES_FOR[command]
-    if only is None and command != "check":
+def require_rules(command: str, only: List[str]) -> None:
+    """Changing data is opt-in: explain the rules when none were chosen."""
+    if not only:
         listing = "\n".join(f"  {rule:<11}{text}" for rule, text in DESCRIPTIONS[command].items())
-        raise CsvFixError(f"choose rules with --only, for example --only {valid[0]},{valid[1]} "
+        raise CsvFixError(f"choose rules with --only, for example --only {RULES_FOR[command][0]} "
                           f"or --only all\n{listing}")
 
-    def names(text: str) -> Sequence[str]:
-        chosen = [name.strip().lower() for name in text.split(",")]
-        for name in chosen:
-            if name != "all" and name not in valid:
-                raise CsvFixError(f"{command} has no rule {name!r}; choose from {', '.join(valid)}")
-        return valid if "all" in chosen else chosen
 
-    wanted = set(names(only or "all")) - set(names(skip) if skip else ())
-    return [rule for rule in valid if rule in wanted]
+def rule_names(command: str, text: str) -> Set[str]:
+    valid = RULES_FOR[command]
+    chosen = {name.strip().lower() for name in text.split(",")}
+    unknown = chosen - set(valid) - {"all"}
+    if unknown:
+        raise CsvFixError(f"{command} has no rule {min(unknown)!r}; choose from {', '.join(valid)}")
+    return set(valid) if "all" in chosen else chosen
+
+
+def column_positions(table: Table, name: str) -> Set[int]:
+    """Columns with this header. A repeated header can also be given as "name (column 2)"."""
+    found = {col for col, header in enumerate(table.headers) if name in (header, table.label(col))}
+    if not found:
+        raise CsvFixError(f"no column named {name!r}; the file has {', '.join(table.headers)}")
+    return found
+
+
+def listed_columns(table: Table, text: str) -> Set[int]:
+    names = next(csv.reader([text], skipinitialspace=True), [])   # a name with a comma can be quoted
+    return set().union(*(column_positions(table, name) for name in names))
+
+
+def split_options(table: Table, texts: List[str]) -> Tuple[List[str], Dict[int, List[str]]]:
+    """Separate values for every column ("3") from those for one column ("salary=3")."""
+    general: List[str] = []
+    specific: Dict[int, List[str]] = {}
+    for text in texts:
+        name, equals, value = text.rpartition("=")
+        if equals:
+            for col in column_positions(table, name.strip()):
+                specific.setdefault(col, []).append(value)
+        else:
+            general.append(text)
+    return general, specific
+
+
+def outlier_range(text: str) -> float:
+    try:
+        number = float(text)
+    except ValueError:
+        number = 0
+    if not (math.isfinite(number) and number > 0):
+        raise CsvFixError(f"--outlier-range must be a positive number, not {text!r}")
+    return number
+
+
+def build_settings(command: str, args: argparse.Namespace, table: Table) -> Tuple[Dict[int, Settings], frozenset]:
+    """Turn the flags into settings for each column, plus the rules that judge whole rows.
+    A value given for one column beats the general one; skipped rules and missing words add up."""
+    def combine(texts: List[str]) -> Set[str]:
+        return set().union(*(rule_names(command, text) for text in texts))
+
+    chosen = listed_columns(table, args.columns) if args.columns else set(range(len(table.headers)))
+    if args.skip_columns:
+        chosen -= listed_columns(table, args.skip_columns)
+    only, only_for = split_options(table, args.only or ["all"])     # only `check` may omit --only
+    skip, skip_for = split_options(table, args.skip)
+    words, words_for = split_options(table, args.missing)
+    reach, reach_for = split_options(table, args.outlier_range)
+
+    general_rules = combine(only) - combine(skip)
+    settings = {}
+    for col in sorted(chosen):
+        rules = combine(only_for[col]) - combine(skip) if col in only_for else general_rules
+        missing = ",".join(words + words_for.get(col, [])).split(",")
+        settings[col] = Settings(
+            rules=frozenset(rules - combine(skip_for.get(col, []))),
+            missing=frozenset(word.strip().lower() for word in missing if word.strip()),
+            outlier_range=outlier_range((reach_for.get(col) or reach or ["1.5"])[-1]))
+
+    all_columns = len(chosen) == len(table.headers)
+    row_rules = frozenset(general_rules & ROW_RULES) if all_columns else frozenset()
+    if not row_rules and not any(s.rules & set(COLUMN_RULES) for s in settings.values()):
+        raise CsvFixError("nothing to do: no chosen rule applies to the chosen columns "
+                          "(duplicates always compares whole rows)")
+    return settings, row_rules
+
+
+def check_destinations(args: argparse.Namespace) -> None:
+    """Refuse unsafe output paths before any work is done."""
+    if args.dry_run:
+        return                          # nothing will be written, whatever the other flags say
+    if not args.output:
+        raise CsvFixError("say where to write the new CSV with -o, or preview with --dry-run")
+    paths = [args.output] + ([args.log] if args.log else [])
+    old_answers, new_answers = getattr(args, "answers", None), getattr(args, "save_answers", None)
+    if new_answers:
+        paths.append(new_answers)
+    if len({os.path.realpath(path) for path in paths}) < len(paths):
+        raise CsvFixError("the output files must all be different")
+    for path in paths:
+        updating = path == new_answers and old_answers and os.path.realpath(path) == os.path.realpath(old_answers)
+        check_output(path, args.file, args.force or bool(updating))
+        if old_answers and not updating and os.path.realpath(path) == os.path.realpath(old_answers):
+            raise CsvFixError(f"{path} holds your saved answers; write somewhere else")
 
 
 def show(value: str) -> str:
@@ -84,17 +174,17 @@ def print_summary(changed: Counter, skipped: Counter, table: Table, output: str)
 
 
 # ------------------------------------------------------------------- check
-def render_report(table: Table, kinds: List[str], issues: List[Issue], max_rows: int) -> str:
+def render_report(table: Table, columns: Dict[int, Column], issues: List[Issue], max_rows: int) -> str:
     lines = [f"{count_rows(len(table.lines))}, {len(table.headers)} columns, {len(issues)} issues", ""]
-    width = max([len(show(h)) for h in table.headers] + [6])
+    width = max([len(show(table.label(col))) for col in columns] + [6])
     per_column: Dict[str, Counter] = {}
     groups: Dict[Tuple[str, str, str], List[Issue]] = {}
     for issue in issues:
         per_column.setdefault(issue.column, Counter())[issue.rule] += 1
         groups.setdefault((issue.handled_by, issue.rule, issue.column), []).append(issue)
-    for header, kind in zip(table.headers, kinds):
-        counts = ", ".join(f"{rule} {n}" for rule, n in per_column.get(header, {}).items())
-        lines.append(f"  {show(header):<{width}}  {kind:<8}{counts or '-'}")
+    for col, c in columns.items():
+        counts = ", ".join(f"{rule} {n}" for rule, n in per_column.get(table.label(col), {}).items())
+        lines.append(f"  {show(table.label(col)):<{width}}  {c.kind:<8}{counts or '-'}")
     for command, title in (("sanitize", "SANITIZE can fix these safely (only one possible meaning)"),
                            ("correct", "CORRECT will ask you about these (judgement calls)"),
                            ("you", "CHECK these yourself (csvfix cannot repair them)")):
@@ -109,42 +199,56 @@ def render_report(table: Table, kinds: List[str], issues: List[Issue], max_rows:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    rules = choose_rules("check", args.only, args.skip)
     if args.output:
         check_output(args.output, args.file, args.force)
     start = time.perf_counter()
     table = load_table(args.file)
-    kinds = [column_kind(values) for values in table.columns]
-    issues = check(table, rules, kinds, args.near)
-    report = json.dumps({
-        "rows": len(table.lines), "seconds": round(time.perf_counter() - start, 3),
-        "columns": [{"column": h, "type": k} for h, k in zip(table.headers, kinds)],
-        "issues": [issue.to_dict() for issue in issues]}, indent=2)
-    if args.output:
-        write_file(args.output, report.encode())
-    print(report if args.format == "json" else render_report(table, kinds, issues, args.max_rows))
+    settings, row_rules = build_settings("check", args, table)
+    columns = analyse(table, settings)
+    issues = check(table, columns, row_rules, args.near)
+    if args.output or args.format == "json":
+        report = json.dumps({
+            "rows": len(table.lines), "seconds": round(time.perf_counter() - start, 3),
+            "columns": [{"column": table.label(col), "type": c.kind} for col, c in columns.items()],
+            "issues": [issue.to_dict() for issue in issues]}, indent=2)
+        if args.output:
+            write_file(args.output, report.encode())
+    print(report if args.format == "json" else render_report(table, columns, issues, args.max_rows))
     return EXIT_ISSUES if args.strict and issues else EXIT_OK
 
 
 # ---------------------------------------------------------------- sanitize
-def run_sanitize(table: Table, rules: Sequence[str]) -> Counter:
-    """Apply every safe change; returns how many cells each rule changed."""
-    changed: Counter = Counter()
-    for rule in rules:
-        for proposal in find(table, rule):
-            if proposal.command == "sanitize":
-                apply(table, proposal)
-                changed[rule] += len(proposal.cells)
-    return changed
+def run_sanitize(table: Table, settings: Dict[int, Settings], preview: bool = False) -> List[tuple]:
+    """Apply every safe change, in memory. Returns the log entries."""
+    log: List[tuple] = []
+    columns = analyse(table, settings)
+    for rule in SANITIZE_RULES:
+        proposals = [p for p in find(table, rule, columns, frozenset()) if p.command == "sanitize"]
+        for p in proposals:
+            if preview:
+                print(describe(table, p))
+            log += apply(table, p)
+        refresh(table, columns, proposals)
+    return log
+
+
+def count_by_rule(log: List[tuple]) -> Counter:
+    return Counter(rule for _, _, _, rule, *_ in log)
 
 
 def cmd_sanitize(args: argparse.Namespace) -> int:
-    rules = choose_rules("sanitize", args.only, args.skip)
-    check_output(args.output, args.file, args.force)
+    require_rules("sanitize", args.only)
+    check_destinations(args)
     table = load_table(args.file)
-    changed = run_sanitize(table, rules)
+    settings, _ = build_settings("sanitize", args, table)
+    log = run_sanitize(table, settings, args.dry_run)
+    if args.dry_run:
+        print(f"\nDry run: {len(log)} changes found, nothing was written.")
+        return EXIT_OK
     save_table(table, args.output)
-    print_summary(changed, Counter(), table, args.output)
+    if args.log:
+        save_log(args.log, log)
+    print_summary(count_by_rule(log), Counter(), table, args.output)
     return EXIT_OK
 
 
@@ -155,10 +259,10 @@ CHOICES = {  # answers offered for values with two possible meanings
 }
 
 
-def describe(table: Table, p: Proposal, position: str) -> str:
+def describe(table: Table, p: Proposal, position: str = "") -> str:
     """The question text: what changes, where, and why."""
-    column = "whole rows" if p.column is None else table.headers[p.column]
-    lines = [f"\n[{position}] {p.rule} · {column} · {count_rows(len(p.cells))}"]
+    column = "whole rows" if p.column is None else table.label(p.column)
+    lines = [f"\n{position}{p.rule} · {column} · {count_rows(len(p.cells))}"]
     where = list_lines([table.lines[row] for row in p.cells], 3)
     if p.column is None:
         lines.append(f"  drop {where}")
@@ -171,9 +275,14 @@ def describe(table: Table, p: Proposal, position: str) -> str:
     return "\n".join(lines + [f"  why: {p.why}"])
 
 
+def options_of(p: Proposal) -> Dict[str, str]:
+    """Answer letters this proposal accepts, besides n and q."""
+    return next(iter(p.cells.values()))
+
+
 def ask(p: Proposal) -> str:
     """Read one valid answer: an option letter, n (no), a (yes to all) or q (quit)."""
-    if "y" in p.cells[next(iter(p.cells))]:
+    if "y" in options_of(p):
         prompt, valid = "  Apply? [y]es / [n]o / [a]ll in this column / [q]uit: ", "ynaq"
     else:
         options = CHOICES[p.rule]
@@ -188,38 +297,70 @@ def ask(p: Proposal) -> str:
 
 
 def cmd_correct(args: argparse.Namespace) -> int:
-    rules = choose_rules("correct", args.only, args.skip)
-    if not args.yes and not sys.stdin.isatty():
+    require_rules("correct", args.only)
+    interactive = sys.stdin.isatty()
+    if not (interactive or args.yes or args.answers or args.dry_run):
         raise CsvFixError("correct asks questions, but there is no terminal to answer them; "
-                          "use --yes to accept every suggestion")
-    check_output(args.output, args.file, args.force)
+                          "use --answers FILE, or --yes to accept every suggestion")
+    check_destinations(args)
+    answers: Answers = load_answers(args.answers) if args.answers else {}
     table = load_table(args.file)
-    changed = run_sanitize(table, SANITIZE_RULES) if args.sanitize else Counter()
+    settings, row_rules = build_settings("correct", args, table)
+    log: List[tuple] = []
+    if args.sanitize:
+        safe = {col: replace(chosen, rules=frozenset(SANITIZE_RULES)) for col, chosen in settings.items()}
+        log = run_sanitize(table, safe, args.dry_run)
+    columns = analyse(table, settings)
     skipped: Counter = Counter()
-    for rule in rules:  # each rule sees the result of the ones before it
-        proposals = [p for p in find(table, rule) if p.command == "correct"]
-        yes_to_all = set()  # columns where the user answered "a"
+    reused = previewed = 0
+    for rule in CORRECT_RULES:          # each rule sees the result of the ones before it
+        proposals = [p for p in find(table, rule, columns, row_rules) if p.command == "correct"]
+        applied: List[Proposal] = []
+        yes_to_all: Set[Optional[int]] = set()  # columns where the user answered "a"
         for number, p in enumerate(proposals, 1):
-            if args.yes:
-                answer = p.suggested or "n"
-            elif p.column in yes_to_all and p.suggested == "y":
-                answer = "y"
+            question = (rule, "*" if p.column is None else table.label(p.column), p.change)
+            text = describe(table, p, f"[{number}/{len(proposals)}] ")
+            if args.dry_run:
+                print(text)
+                previewed += len(p.cells)
+                continue
+            answer = answers.get(question, "")
+            if answer == "n" or answer in options_of(p):
+                reused += 1
+            elif args.yes:
+                answer = p.suggested or "n"     # not saved: nobody decided this
             else:
-                print(describe(table, p, f"{number}/{len(proposals)}"))
-                answer = ask(p)
-            if answer == "q":
-                print("Quit: nothing was written.")
-                return EXIT_ERROR
-            if answer == "a":
-                yes_to_all.add(p.column)
-                answer = "y"
+                if p.column in yes_to_all and "y" in options_of(p):
+                    answer = "y"
+                elif interactive:
+                    print(text)
+                    answer = ask(p)
+                else:
+                    raise CsvFixError(f"a new question has no saved answer, so nothing was written:{text}")
+                if answer == "q":
+                    print("Quit: nothing was written.")
+                    return EXIT_ERROR
+                if answer == "a":
+                    yes_to_all.add(p.column)
+                    answer = "y"
+                answers[question] = answer
             if answer == "n":
                 skipped[rule] += len(p.cells)
             else:
-                apply(table, p, answer)
-                changed[rule] += len(p.cells)
+                log += apply(table, p, answer)
+                applied.append(p)
+        refresh(table, columns, applied)
+    if args.dry_run:
+        print(f"\nDry run: {len(log) + previewed} changes found, nothing was written.")
+        return EXIT_OK
     save_table(table, args.output)
-    print_summary(changed, skipped, table, args.output)
+    if args.log:
+        save_log(args.log, log)
+    if args.save_answers:
+        save_answers(args.save_answers, answers)
+    print_summary(count_by_rule(log), skipped, table, args.output)
+    if args.answers:
+        print(f"Reused {reused} saved answer{'' if reused == 1 else 's'}")
     return EXIT_OK
 
 
@@ -234,10 +375,21 @@ def build_parser() -> argparse.ArgumentParser:
         p = commands.add_parser(name, help=text, description=text)
         p.set_defaults(func=func)
         p.add_argument("file", metavar="FILE", help="CSV file, or - for stdin")
-        p.add_argument("-o", "--output", required=name != "check",
+        p.add_argument("-o", "--output",
                        help="save the full report as JSON" if name == "check" else "where to write the new CSV")
-        p.add_argument("--only", metavar="RULES", help=f"comma-separated: all, {', '.join(RULES_FOR[name])}")
-        p.add_argument("--skip", metavar="RULES", help="rules to leave out")
+        # These four can be repeated, and take COLUMN=VALUE to set one column.
+        p.add_argument("--only", metavar="[COLUMN=]RULES", action="append", default=[],
+                       help=f"comma-separated: all, {', '.join(RULES_FOR[name])}")
+        p.add_argument("--skip", metavar="[COLUMN=]RULES", action="append", default=[], help="rules to leave out")
+        p.add_argument("--missing", metavar="[COLUMN=]WORDS", action="append", default=[],
+                       help="extra words that mean missing, e.g. TBD,999")
+        p.add_argument("--outlier-range", metavar="[COLUMN=]N", action="append", default=[],
+                       help="how far outside the middle half is an outlier (default 1.5; 3 = only extreme)")
+        p.add_argument("--columns", metavar="NAMES", help="look only at these columns")
+        p.add_argument("--skip-columns", metavar="NAMES", help="columns to leave alone")
+        if name != "check":
+            p.add_argument("--log", metavar="FILE", help="write every change to a CSV")
+            p.add_argument("--dry-run", action="store_true", help="show the changes without writing anything")
         p.add_argument("--force", action="store_true", help="overwrite the output if it exists")
         return p
 
@@ -251,6 +403,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--sanitize", action="store_true", help="run every sanitize rule first")
     p.add_argument("--yes", action="store_true",
                    help="accept every suggestion; changes without one are skipped")
+    p.add_argument("--save-answers", metavar="FILE", help="save your answers to reuse on the next file")
+    p.add_argument("--answers", metavar="FILE", help="reuse saved answers; only new questions are asked")
     return parser
 
 

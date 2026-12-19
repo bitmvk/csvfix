@@ -12,7 +12,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from functools import lru_cache
 from typing import Dict, Optional
 
 MISSING_TOKENS = frozenset({"na", "n/a", "nan", "null", "none", "-", "--", "?"})
@@ -30,15 +29,12 @@ class Reading:
 INVALID = Reading("invalid")
 
 
-def is_missing_token(text: str) -> bool:
-    return text.strip().lower() in MISSING_TOKENS
-
-
 # ----------------------------------------------------------------- numbers
 def _re(pattern: str) -> "re.Pattern[str]":
     return re.compile(pattern, re.ASCII)
 
 
+DIGIT = _re(r"\d")
 PLAIN = _re(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
 ONE_COMMA = _re(r"[+-]?[1-9]\d{0,2},\d{3}")                               # 1,200
 GROUPED = _re(r"[+-]?[1-9](\d{0,2}(,\d{3})+|\d?(,\d{2})+,\d{3})(\.\d+)?")   # 1,200,000  12,34,567
@@ -48,8 +44,9 @@ BRACKETS = re.compile(r"\((.+)\)")
 CURRENCY = re.compile(r"([+-]?)\s*([₹$€£])\s*(.+)|([^₹$€£]+?)\s*([₹$€£])")
 
 
-@lru_cache(maxsize=1 << 18)
 def parse_number(text: str) -> Reading:
+    if not DIGIT.search(text):
+        return INVALID
     if PLAIN.fullmatch(text):
         return Reading("plain")
     if ONE_COMMA.fullmatch(text):
@@ -83,12 +80,6 @@ def parse_number(text: str) -> Reading:
     return Reading(kind, {key: sign + value for key, value in options.items()}, why)
 
 
-def number_value(text: str) -> Optional[str]:
-    """Plain text of the number, or None if it is invalid or has two meanings."""
-    reading = parse_number(text)
-    return text if reading.kind == "plain" else reading.options.get("y")
-
-
 # ------------------------------------------------------------------- dates
 MONTHS = {name: i + 1 for i, name in enumerate(
     "jan feb mar apr may jun jul aug sep oct nov dec".split())}
@@ -115,8 +106,9 @@ def _iso(year: str, month: int, day: str) -> Optional[str]:
         return None
 
 
-@lru_cache(maxsize=1 << 18)
 def parse_date(text: str) -> Reading:
+    if not DIGIT.search(text):
+        return INVALID
     if PARTIAL_ISO.fullmatch(text):
         return Reading("plain")
     if match := TIMESTAMP.fullmatch(text):
@@ -151,11 +143,12 @@ def parse_date(text: str) -> Reading:
 
 # ------------------------------------------------------------ Excel damage
 EXCEL_ROUNDED = _re(r"\d(\.\d+)?E\+\d{2,}")  # 8.90123E+12: how Excel shows numbers over 11 digits
+EXCEL_DAY = _re(r"[2-5]\d{4}")
 
 
 def excel_day(text: str) -> Optional[str]:
     """Excel stores dates as days since 1899-12-30, so 46188 is 2026-06-15.
     Only accepts 1954 to 2064 (20000-60000); other numbers are unlikely to be dates."""
-    if re.fullmatch(r"[2-5]\d{4}", text, re.ASCII):
+    if EXCEL_DAY.fullmatch(text):
         return (date(1899, 12, 30) + timedelta(days=int(text))).isoformat()
     return None
