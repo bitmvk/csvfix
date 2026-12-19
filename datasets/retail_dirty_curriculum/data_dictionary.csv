@@ -1,0 +1,58 @@
+file,column,dtype,description,schema_version
+dirty_cafe_pos.csv / clean_cafe_pos.csv,transaction_id,string,Cafe POS transaction key (CPOS_*),1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,item,string,Menu item name,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,quantity,int (clean) / mixed (dirty),Units sold,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,price_per_unit,float (clean) / mixed (dirty),Unit price,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,total_spent,float (clean) / mixed (dirty),Line total,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,payment_method,string,Payment method label,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,location,string,Service location,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,transaction_date,date ISO (clean) / mixed (dirty),Sale date,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,channel,string,Always cafe_pos,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,is_synthetic,bool,Always True,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,generation_seed,int,RNG seed 20260921,1.0.0
+dirty_cafe_pos.csv / clean_cafe_pos.csv,schema_version,string,1.0.0,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,transaction_id,string,Retail transaction key (RSTORE_*),1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,customer_id,string,Synthetic customer id CUST_##,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,category,string,Product category,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,item,string,Product name within category,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,price_per_unit,float / mixed,Unit price,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,quantity,int / mixed,Units (dirty may have refunds),1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,total_spent,float / mixed,Line total after discount,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,payment_method,string,Payment method,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,location,string,Fulfillment location,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,transaction_date,date / mixed,Sale date,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,discount_applied,bool / mixed,Whether 10% discount applied,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,channel,string,Always retail_store,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,is_synthetic,bool,Always True,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,generation_seed,int,RNG seed 20260921,1.0.0
+dirty_retail_store.csv / clean_retail_store.csv,schema_version,string,1.0.0,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,row_id,string,Excel-export row key (XLS_*),1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,region,string,Sales region,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,sku,string,Stock keeping unit,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,product_name,string,Product display name,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,unit_price,float / mixed,Unit price (dirty may have currency),1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,quantity,int / mixed,Units (dirty may include 'pcs'),1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,discount_rate,float / mixed,0–0.15 discount fraction,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,line_total,float / mixed,Extended amount (dirty may be formula/EU decimal),1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,sale_date,date / mixed,Sale date,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,salesperson,string,Rep_##,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,channel,string,Always excel_export,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,is_synthetic,bool,Always True,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,generation_seed,int,RNG seed 20260921,1.0.0
+dirty_excel_export.csv / clean_excel_export.csv,schema_version,string,1.0.0,1.0.0
+dirt_taxonomy.csv,dirt_code,string,Stable dirt type code D01–D20,1.0.0
+dirt_taxonomy.csv,description,string,Human-readable dirt definition,1.0.0
+dirt_taxonomy.csv,quality_dimension,string,completeness|validity|consistency|uniqueness|structure,1.0.0
+dirt_taxonomy.csv,channels,string,Which channels receive this dirt type,1.0.0
+dirt_event_log.csv,channel,string,cafe_pos|retail_store|excel_export,1.0.0
+dirt_event_log.csv,row_id,string,transaction_id or row_id dirt was applied to,1.0.0
+dirt_event_log.csv,column,string,Column affected (* for structural),1.0.0
+dirt_event_log.csv,dirt_code,string,FK to dirt_taxonomy.dirt_code,1.0.0
+dirt_event_log.csv,detail,string,Optional token/style detail,1.0.0
+before_after_metrics.csv,metric,string,"Metric name (completeness_*, uniqueness_id, ...)",1.0.0
+before_after_metrics.csv,before,float,Metric on dirty file,1.0.0
+before_after_metrics.csv,after,float,Metric on clean file,1.0.0
+lesson_index.csv,lesson_id,string,L01–L08 teaching unit id,1.0.0
+lesson_index.csv,objective,string,Learning objective,1.0.0
+schema_inspiration_map.csv,our_theme,string,Theme in this curriculum,1.0.0
+schema_inspiration_map.csv,inspiration_host,string,Kaggle host that inspired theme (NOT a data source),1.0.0
